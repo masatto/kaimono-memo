@@ -18,7 +18,7 @@ const LOCK='M7 11V8a5 5 0 0 1 10 0v3M5 11h14v9H5z',PAW='<svg viewBox="0 0 40 40"
 const drawWear=()=>{if(!CAT)return;const r=rw(),n=r.stamps,o=outfit(sel),mine=!o||Object.hasOwn(r.owned,sel),list=Catalog.visible(CAT,r.owned),yay=fresh.length&&fresh.includes(sel);
  $('wearT').textContent=yay?(fresh.length>1?t('gotN',fresh.length):t('got',outName(o))):t('mWear');
  $('wearP').innerHTML=pup(yay?'cheer':'idle',o,150);$('wearP').className=yay?'yay':'';
- const msg=o?.message?.[ko()?'ko':'ja'];$('wearS').replaceChildren(...(o?mine?[outName(o)+(msg?'\n'+msg:'')]:[el('span',{className:'tag',textContent:t('trying')}),t('need',Catalog.stampsFor(o))]:[t('plain')]));
+ const msg=o?.message?.[ko()?'ko':'ja'];$('wearS').replaceChildren(...(o?mine?(outName(o)+(msg?'\n'+msg:'')).split('\n').map((x,i,a)=>el('span',{className:'ln',textContent:x+(i<a.length-1?'\n':'')})):[el('span',{className:'tag',textContent:t('trying')}),t('need',Catalog.stampsFor(o))]:[t('plain')]));
  $('wearGo').hidden=!o||!mine||r.wear===sel;
  $('wardrobe').replaceChildren(...[null,...list].map(i=>{const id=i?i.id:'',own=!i||Object.hasOwn(r.owned,id),b=el('button',{className:own?'':'lock'+(sel===id?' try':'')});b.dataset.o=id;
   b.innerHTML=pup('idle',i,92);b.append(i?outName(i):t('plain'));b.setAttribute('aria-pressed',own&&(outfit(r.wear)?r.wear:'')===id);
