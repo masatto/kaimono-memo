@@ -5,6 +5,8 @@ const T=[],test=(n,f)=>T.push([n,f]);
 const add=(...n)=>S.update(d=>{for(const x of n)d.shopping.items.push({id:S.newId(),name:x,qty:'',done:true});S.touch(d)});
 const fin=id=>S.update(d=>S.finish(d,id)),trip=()=>S.state.shopping.tripId;
 const old={lang:'ko',stamps:5,wear:'chef',items:[{id:'a',name:'우유',qty:'2',done:false}],hist:[{name:'우유',n:3}],cats:{x:'veg'},order:['meat']};
+test('商品の辞書: 重複がなく、パンと果物の語は売り場の辞書にもある',()=>{const fs=require('fs'),path=require('path'),D=require('vm').runInNewContext(fs.readFileSync(path.join(__dirname,'../data.js'),'utf8')+'\n;({words,breads,fruits})',{}),at=new Map;
+ for(const[w,c]of D.words){assert.ok(w,c);assert.ok(!at.has(w),'重複: '+w);at.set(w,c)}for(const w of D.breads)assert.equal(at.get(w),'staple',w);for(const w of D.fruits)assert.equal(at.get(w),'veg',w)});
 test('完了の連打はスタンプ+1だけ',()=>{S.init(new Box);add('牛乳');const id=trip();fin(id);fin(id);fin(id);assert.equal(S.state.rewards.stamps,1);assert.equal(S.state.shopping.items.length,0)});
 test('完了→取消→再完了で合計+1、同じIDを使う',()=>{S.init(new Box);add('牛乳');const id=trip();fin(id);S.update(d=>S.undoFinish(d,id));assert.equal(S.state.rewards.stamps,0);assert.equal(trip(),id);assert.equal(S.state.shopping.items.length,1);S.update(d=>S.undoFinish(d,id));assert.equal(S.state.rewards.stamps,0);fin(id);assert.equal(S.state.rewards.stamps,1)});
 test('獲得直後の取消でも衣装は残り、二重に付かない',()=>{S.init(new Box);add('a');const id=trip();fin(id);S.update(d=>S.award(d,[['flower','stamp']]));S.update(d=>S.undoFinish(d,id));assert.ok(S.state.rewards.owned.flower);fin(id);assert.equal(S.update(d=>S.award(d,[['flower','stamp']])).value,false);assert.deepEqual(S.state.rewards.unseen,['flower'])});

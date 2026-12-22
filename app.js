@@ -10,7 +10,7 @@ const act=(fn,{edit,again}={})=>{const r=Store.update(d=>{const v=fn(d);if(v!==f
 const keep=()=>{const{items,hist,tripId}=structuredClone(sh());return{label:t('undo'),run:()=>act(d=>{if(d.shopping.tripId!==tripId)return false;d.shopping.items=items;d.shopping.hist=hist},{edit:1})}};
 
 // 名前の後ろにある語・長い語を優先して選ぶ → [語, 売り場]
-const hit=k=>{let best,score=-1;for(const w of words){const i=k.lastIndexOf(w[0]);if(i<0)continue;const s=(i+w[0].length)*100+w[0].length;if(s>score)score=s,best=w}return best};
+const hit=k=>{k=k.replace(/([가-힣])\s+(?=[가-힣])/gu,'$1');let best,score=-1;for(const w of words){const i=k.lastIndexOf(w[0]);if(i<0)continue;const s=(i+w[0].length)*100+w[0].length;if(s>score)score=s,best=w}return best};
 const guess=name=>{const k=norm(name),c=sh().cats;if(Object.hasOwn(c,k))return c[k];if(/^(冷凍|냉동)/.test(k))return'frozen';return hit(k)?.[1]||'other'};
 // 種類: bread / fruit / veg / snack / ''。手動で移した知らない商品は、野菜か果物か推測しない
 const kind=name=>{const g=guess(name);if(g==='snack')return g;const h=hit(norm(name));if(h?.[1]!==g)return'';return g==='staple'?(breads.has(h[0])?'bread':''):g==='veg'?(fruits.has(h[0])?'fruit':'veg'):''};
@@ -39,7 +39,9 @@ const row=i=>{const b=el('button',{className:'tick'},el('div',{className:'box'},
 const usual=()=>[...sh().hist].sort((a,b)=>b.n-a.n);
 const render=()=>{const s=sh(),todo=s.items.filter(i=>!i.done),done=s.items.filter(i=>i.done),l=Store.state.lastTrip;
  $('title').textContent=todo.length?t('left',todo.length):t(done.length?'all':'app');
- $('list').replaceChildren(...order().flatMap(id=>{const g=todo.filter(i=>guess(i.name)===id);if(!g.length)return[];
+ const byAisle=new Map();
+ for(const item of todo){const id=guess(item.name);if(!byAisle.has(id))byAisle.set(id,[]);byAisle.get(id).push(item)}
+ $('list').replaceChildren(...order().flatMap(id=>{const g=byAisle.get(id)||[];if(!g.length)return[];
   const dot=el('i');dot.style.background=cat(id)[2];return[el('section',{},el('h2',{},dot,catName(id)),el('ul',{},...g.map(row)))]}));
  $('done').replaceChildren(...done.map(row));$('cart').hidden=!done.length;$('empty').hidden=!!s.items.length;
  $('finish').dataset.trip=s.tripId;$('undoTrip').hidden=!l?.undoable;$('emptyRs').hidden=rw().stamps>0||Object.keys(rw().owned).length>0;
