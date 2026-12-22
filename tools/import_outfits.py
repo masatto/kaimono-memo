@@ -6,12 +6,11 @@ manifest.json の各衣装: id, name, names.ko, layers(idle/nap/jump/cheer)、
   スタンプ衣装は stamps、それ以外は unlock。任意で secret, message, order, enabled。
 終わったら: node tools/check.js --fix
 """
-import hashlib, io, json, os, sys
+import hashlib, json, os, sys
 from concurrent.futures import ThreadPoolExecutor
-from PIL import Image
+from art import webp
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-BOX, SIZE = (80, 14, 920, 864), (504, 510)  # 全ポーズ・全衣装で共通の切り抜き(ずらさない)
 POSES = ('idle', 'nap', 'jump', 'cheer')
 src = os.path.realpath(sys.argv[1])
 
@@ -21,18 +20,11 @@ def convert(job):
     full = os.path.realpath(os.path.join(src, path))
     if not full.startswith(src + os.sep):
         raise SystemExit(f'素材フォルダの外は読みません: {path}')
-    im = Image.open(full).convert('RGBA')
-    if im.size != (1024, 1024):
-        raise SystemExit(f'{path}: 1024x1024 ではありません {im.size}')
-    b = im.getchannel('A').getbbox()
-    if b and (b[0] < BOX[0] or b[1] < BOX[1] or b[2] > BOX[2] or b[3] > BOX[3]):
-        raise SystemExit(f'{path}: 絵が表示範囲 {BOX} からはみ出しています {b}')
-    out = io.BytesIO()
-    im.crop(BOX).resize(SIZE, Image.LANCZOS).save(out, 'WEBP', quality=86, method=4)
+    out = webp(full)
     # 中身が変わるとファイル名も変わるので、古い画像が残らない
-    rel = f'bori/{name}.{hashlib.sha256(out.getvalue()).hexdigest()[:8]}.webp'
+    rel = f'bori/{name}.{hashlib.sha256(out).hexdigest()[:8]}.webp'
     with open(os.path.join(ROOT, rel), 'wb') as f:
-        f.write(out.getvalue())
+        f.write(out)
     return rel
 
 

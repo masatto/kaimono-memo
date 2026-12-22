@@ -13,6 +13,7 @@ const problems=c=>{const E=[],seen=new Set();
  if(!Number.isSafeInteger(c.dataVersion)||c.dataVersion<1)E.push('dataVersion は1以上の整数にしてください');
  pics(c.base,'base',E);
  c.items.forEach((i,n)=>{const at=obj(i)&&typeof i.id==='string'?i.id:`${n+1}番目`;if(!obj(i)||!ID.test(i.id)){E.push(`${at}: id は半角の英小文字・数字・ハイフンにしてください`);return}
+  if(i.id.startsWith('gift-'))E.push(`${at}: gift- で始まる id はプレゼント用なので使えません`);
   if(seen.has(i.id))E.push(`${at}: id が重複しています`);seen.add(i.id);
   if(typeof i.name!=='string'||!i.name||!obj(i.names)||typeof i.names.ko!=='string'||!i.names.ko)E.push(`${at}: 日本語名(name)と韓国語名(names.ko)が必要です`);
   pics(i.layers,at,E);text(i.message,at,E);const u=unlock(i);

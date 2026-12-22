@@ -1,10 +1,10 @@
 // ボリ: 表情、着せ替え画面、衣装の定義の読み込みと更新
 // trusted: CAT が画像まで準備できた定義かどうか
 let CAT=null,trusted=false,sel=null,fresh=[],calm;
-const rw=()=>Store.state.rewards,outfit=id=>CAT?.items.find(i=>i.id===id),outName=i=>ko()?i.names.ko:i.name;
+const rw=()=>Store.state.rewards,outfit=id=>id?.startsWith('gift-')?giftOutfit(id):CAT?.items.find(i=>i.id===id),outName=i=>ko()?i.names.ko:i.name;
 const pic=f=>`<img src="${f}" alt="" width="504" height="510">`;
 // 本体に衣装を同じ枠で重ねる。知らない衣装なら本体だけを出す
-const pup=(pose,o,w)=>CAT?`<span class="pup" style="width:${w}px">${pic(CAT.base[pose])}${o?pic(o.layers[pose]):''}</span>`:'';
+const pup=(pose,o,w)=>CAT?`<span class="pup" style="width:${w}px">${pic(CAT.base[pose])}${o?.layers?pic(o.layers[pose]):''}</span>`:'';
 document.addEventListener('error',e=>{if(e.target.matches?.('.pup img+img'))e.target.remove()},true);
 // line があるときは少しの間だけ喜ぶ。続けて呼ばれたら最後の1回だけにする
 const drawPet=(line,...v)=>{const a=Store.state.shopping.items,todo=a.some(i=>!i.done);
@@ -15,10 +15,10 @@ const drawPet=(line,...v)=>{const a=Store.state.shopping.items,todo=a.some(i=>!i
 const pat=()=>{Store.update(d=>{d.rewards.counts.pats=(d.rewards.counts.pats||0)+1});drawPet('sPat'+(1+Math.floor(Math.random()*3)))};
 
 const LOCK='M7 11V8a5 5 0 0 1 10 0v3M5 11h14v9H5z',PAW='<svg viewBox="0 0 40 40"><ellipse cx="20" cy="27" rx="10" ry="8"/><ellipse cx="7" cy="18" rx="4" ry="5"/><ellipse cx="15" cy="10" rx="4" ry="5.5"/><ellipse cx="25" cy="10" rx="4" ry="5.5"/><ellipse cx="33" cy="18" rx="4" ry="5"/></svg>';
-const drawWear=()=>{if(!CAT)return;const r=rw(),n=r.stamps,o=outfit(sel),mine=!o||Object.hasOwn(r.owned,sel),list=Catalog.visible(CAT,r.owned),yay=fresh.length&&fresh.includes(sel);
+const drawWear=()=>{if(!CAT)return;const r=rw(),n=r.stamps,o=outfit(sel),mine=!o||Object.hasOwn(r.owned,sel),list=[...Catalog.visible(CAT,r.owned),...giftOutfits()],yay=fresh.length&&fresh.includes(sel);
  $('wearT').textContent=yay?(fresh.length>1?t('gotN',fresh.length):t('got',outName(o))):t('mWear');
  $('wearP').innerHTML=pup(yay?'cheer':'idle',o,150);$('wearP').className=yay?'yay':'';
- const msg=o?.message?.[ko()?'ko':'ja'];$('wearS').replaceChildren(...(o?mine?(outName(o)+(msg?'\n'+msg:'')).split('\n').map((x,i,a)=>el('span',{className:'ln',textContent:x+(i<a.length-1?'\n':'')})):[el('span',{className:'tag',textContent:t('trying')}),t('need',Catalog.stampsFor(o))]:[t('plain')]));
+ const msg=o?.message?.[ko()?'ko':'ja'];$('wearS').replaceChildren(...(o?mine?lines(outName(o)+(msg?'\n'+msg:'')+(o.layers?'':'\n'+t('gNote'))):[el('span',{className:'tag',textContent:t('trying')}),t('need',Catalog.stampsFor(o))]:[t('plain')]));
  $('wearGo').hidden=!o||!mine||r.wear===sel;
  $('wardrobe').replaceChildren(...[null,...list].map(i=>{const id=i?i.id:'',own=!i||Object.hasOwn(r.owned,id),b=el('button',{className:own?'':'lock'+(sel===id?' try':'')});b.dataset.o=id;
   b.innerHTML=pup('idle',i,92);b.append(i?outName(i):t('plain'));b.setAttribute('aria-pressed',own&&(outfit(r.wear)?r.wear:'')===id);

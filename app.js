@@ -2,7 +2,8 @@
 const sh=()=>Store.state.shopping;
 const order=()=>{const k=CATS.map(c=>c[0]),o=[...new Set(sh().order)].filter(i=>k.includes(i));return[...o,...k.filter(i=>!o.includes(i))]};
 let editing,timer;
-const toast=(msg,{label,run,face}={})=>{const e=$('toast'),b=e.lastElementChild;e.children[0].hidden=!face;e.children[1].textContent=msg;b.hidden=!run;if(run){b.textContent=label;b.onclick=()=>{e.hidden=true;run()}}e.hidden=false;clearTimeout(timer);timer=setTimeout(()=>e.hidden=true,run?6000:4000)};
+const toast=(msg,{label,run,face}={})=>{const e=$('toast'),b=e.lastElementChild;([...document.querySelectorAll('dialog[open]')].at(-1)||document.body).append(e); // 開いている画面の裏に隠れないように
+ e.children[0].hidden=!face;e.children[1].textContent=msg;b.hidden=!run;if(run){b.textContent=label;b.onclick=()=>{e.hidden=true;run()}}e.hidden=false;clearTimeout(timer);timer=setTimeout(()=>e.hidden=true,run?6000:4000)};
 // 保存できたときだけ true。失敗したら何も変えず、もう一度試せるようにする。edit はリストの変更(直前の完了は取り消せなくなる)
 const act=(fn,{edit,again}={})=>{const r=Store.update(d=>{const v=fn(d);if(v!==false&&edit)Store.touch(d);return v});
  if(!r.ok){if(r.code==='bad'||r.code==='newer'){rescue(r.code);return false}toast(t('saveFail'),{label:t('retry'),run:again||(()=>act(fn,{edit}))});return false}if(quiet)claim();render();return r.value!==false};
@@ -55,6 +56,7 @@ const applyUpdate=()=>{if(updating)return;updating=true;tip();const keepQ=()=>{t
 const tip=()=>{const r=rw(),s=Store.state.settings,used=r.stamps>0||sh().items.length>0;let x=null;
  if(Store.unsaved)x=['tipUnsaved','retry',()=>act(()=>{})];
  else if(waiting)x=['tipUp','update',applyUpdate];
+ else if(unopened())x=['tipGift','gOpenB',()=>showBox(unopened())];
  else if(r.unseen.some(outfit))x=['tipNew','see',openWear];
  else if(navigator.standalone===false&&self===top&&!hideHome)x=['tipHome',used&&'move',()=>openBackup(),()=>{hideHome=true;tip()}];
  else if(Store.memory&&!hideHome)x=['nosave',null,null,()=>{hideHome=true;tip()}];
@@ -79,7 +81,7 @@ $('rs').onsubmit=e=>{e.preventDefault();inspect($('rsText').value)};
 $('rsText').oninput=()=>{found=null;$('rsView').hidden=true};
 $('rsFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;inspect(f.size<5e6?await f.text().catch(()=>''):'')};
 const putBack=d=>{if(!Store.restore(d)){$('rsView').hidden=false;$('rsView').firstElementChild.textContent=t('rsFail');toast(t('rsFail'));return}
- quiet=true;claim();for(const x of document.querySelectorAll('dialog[open]'))x.close();paint();render();toast(t('rsOK'))};
+ quiet=true;claim();loadGifts();for(const x of document.querySelectorAll('dialog[open]'))x.close();paint();render();toast(t('rsOK'))};
 $('rsGo').onclick=()=>{if(found)putBack(found)};$('rsPrev').onclick=$('resPrev').onclick=()=>{const p=Store.previous();if(p)putBack(p)};
 $('emptyRs').onclick=$('resBack').onclick=openBackup;
 $('resStart').onclick=()=>{if(Store.startOver()){$('rescue').close();first()}else toast(t('saveFail'))};
@@ -107,8 +109,10 @@ $('copy').onclick=async()=>{$('menu').close();const text=order().flatMap(id=>sh(
 $('pet').onclick=pat;$('wearB').onclick=openWear;$('menuB').onclick=()=>$('menu').showModal();$('pasteB').onclick=()=>$('paste').showModal();
 $('wearGo').onclick=()=>{const id=sel;if(act(d=>{d.rewards.wear=id},{again:()=>$('wearGo').onclick()}))drawWear()};
 $('wear').onclose=()=>{const seen=fresh;fresh=[];if(seen.length)act(d=>{d.rewards.unseen=d.rewards.unseen.filter(x=>!seen.includes(x))});drawPet(seen.length?'sTada':undefined)};
+// 画面を閉じたら、その中に出していたお知らせを外へ戻す
+document.addEventListener('close',e=>{if(e.target.contains?.($('toast')))document.body.append($('toast'))},true);
 for(const d of document.querySelectorAll('dialog:not(#rescue)'))d.onclick=e=>{if(e.target===d||e.target.closest('[data-x]'))d.close()};
-for(const b of document.querySelectorAll('[data-go]'))b.onclick=()=>{const g=b.dataset.go;$('menu').close();if(g==='wear')return openWear();if(g==='backup')return openBackup();if(g==='hist')drawHist();if(g==='order')drawOrder();$(g).showModal();$(g).scrollTop=0};
+for(const b of document.querySelectorAll('[data-go]'))b.onclick=()=>{const g=b.dataset.go;$('menu').close();if(g==='wear')return openWear();if(g==='backup')return openBackup();if(g==='gift')return openGift();if(g==='hist')drawHist();if(g==='order')drawOrder();$(g).showModal();$(g).scrollTop=0};
 
 // --- 起動 ---
 const first=()=>{const l=/^ko/i.test(navigator.language)?'ko':'ja';const d=structuredClone(Store.state);d.settings.lang=l;d.shopping.hist=STARTERS[l].map(name=>({name,n:0}));Store.begin(d);paint();render()};
@@ -117,8 +121,8 @@ const rescue=code=>{const n=code==='newer';$('resH').textContent=t(n?'resNew':'r
 const boot=Store.init({getItem:k=>localStorage.getItem(k),setItem:(k,v)=>localStorage.setItem(k,v)});
 if(boot==='new')first();else{paint();render()}
 if(boot==='broken'||boot==='newer'){if(/^ko/i.test(navigator.language)){Store.state.settings.lang='ko';paint();render()}rescue(boot)}
-addEventListener('storage',e=>{if(e.key===Store.KEY){Store.reload();paint();render()}});
-quiet=boot==='migrated'||boot==='unsaved';const loaded=loadCatalog();
+addEventListener('storage',e=>{if(e.key===Store.KEY){Store.reload();paint();render();loadGifts()}});
+quiet=boot==='migrated'||boot==='unsaved';const loaded=loadCatalog();loadGifts();
 if(standalone)navigator.storage?.persist?.().catch(()=>{});
 let reg=null;const sw=self===top&&location.protocol.startsWith('http')?navigator.serviceWorker:null;
 if(sw){const had=!!sw.controller;
@@ -127,7 +131,7 @@ if(sw){const had=!!sw.controller;
  if(!had)Promise.all([sw.ready,loaded.then(refresh)]).then(()=>{if(trusted)toast(t('offOK'))})}
 loaded.then(refresh);
 // ホーム画面のアプリは裏で残り続けるので、戻ってきたときにも確かめる
-addEventListener('online',()=>refresh());
-let checked=Date.now();document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible')return;Store.reload();claim();render();if(Date.now()-checked>6e4){checked=Date.now();reg?.update().catch(()=>{});refresh()}});
+addEventListener('online',()=>{refresh();loadGifts()});
+let checked=Date.now();document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible')return;Store.reload();claim();render();loadGifts();if(Date.now()-checked>6e4){checked=Date.now();reg?.update().catch(()=>{});refresh()}});
 try{const q=sessionStorage.getItem('kaimono:q');if(q){$('q').value=q;sessionStorage.removeItem('kaimono:q')}}catch{}
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({q:$('q').value,b:$('bulk').value}));hot?.ready?.(d=>{if(d?.q)$('q').value=d.q;if(d?.b)$('bulk').value=d.b});
