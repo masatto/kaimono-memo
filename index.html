@@ -9,6 +9,8 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#1f1a16);--ink:light-dark(#4a3426,#f7efe6);--sub:light-dark(#7a6455,#c4b3a4);--line:light-dark(#efe6db,#41372f);--top:light-dark(#d6f0de,#26402f);--field:light-dark(#fff,#2d2620);--cream:light-dark(#fff7dc,#352b1c);--red:light-dark(#d43a2a,#ff8371);--btn:light-dark(#9a5a26,#ffcf8f);--btnink:light-dark(#fff,#3a2616)}
+/* light-dark() のない iOS 17.4 以前は、いつも明るい配色にする */
+@supports not (color:light-dark(#000,#fff)){:root{color-scheme:light;--bg:#fff;--ink:#4a3426;--sub:#7a6455;--line:#efe6db;--top:#d6f0de;--field:#fff;--cream:#fff7dc;--red:#d43a2a;--btn:#9a5a26;--btnink:#fff}#wearB{background:#fff8}.new,#dot{color:#fff}#card i.on{background:#ffe9e4}}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}

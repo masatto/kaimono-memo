@@ -5,7 +5,7 @@ let editing,timer;
 const toast=(msg,{label,run,face}={})=>{const e=$('toast'),b=e.lastElementChild;e.children[0].hidden=!face;e.children[1].textContent=msg;b.hidden=!run;if(run){b.textContent=label;b.onclick=()=>{e.hidden=true;run()}}e.hidden=false;clearTimeout(timer);timer=setTimeout(()=>e.hidden=true,run?6000:4000)};
 // 保存できたときだけ true。失敗したら何も変えず、もう一度試せるようにする。edit はリストの変更(直前の完了は取り消せなくなる)
 const act=(fn,{edit,again}={})=>{const r=Store.update(d=>{const v=fn(d);if(v!==false&&edit)Store.touch(d);return v});
- if(!r.ok){toast(t('saveFail'),{label:t('retry'),run:again||(()=>act(fn,{edit}))});return false}render();return r.value!==false};
+ if(!r.ok){if(r.code==='bad'||r.code==='newer'){rescue(r.code);return false}toast(t('saveFail'),{label:t('retry'),run:again||(()=>act(fn,{edit}))});return false}if(quiet)claim();render();return r.value!==false};
 const keep=()=>{const{items,hist,tripId}=structuredClone(sh());return{label:t('undo'),run:()=>act(d=>{if(d.shopping.tripId!==tripId)return false;d.shopping.items=items;d.shopping.hist=hist},{edit:1})}};
 
 const guess=name=>{const k=norm(name),c=sh().cats;if(Object.hasOwn(c,k))return c[k];if(/^(冷凍|냉동)/.test(k))return'frozen';
@@ -41,7 +41,7 @@ const render=()=>{const s=sh(),todo=s.items.filter(i=>!i.done),done=s.items.filt
 
 // --- 買い物の完了と取消 ---
 $('finish').onclick=()=>{const id=$('finish').dataset.trip;let got;
- if(!act(d=>{if(!Store.finish(d,id))return false;got=CAT&&Store.award(d,Catalog.earned(CAT,d.rewards.stamps,Date.now()))},{again:()=>$('finish').onclick()}))return;
+ if(!act(d=>{if(!Store.finish(d,id))return false;got=Store.award(d,earned(d.rewards.stamps))},{again:()=>$('finish').onclick()}))return;
  $('toast').hidden=true;drawPet('sBye');if(got)openWear();else toast(t('byeN',rw().stamps),{label:t('undo'),run:undoTrip,face:1})};
 const undoTrip=()=>{const id=Store.state.lastTrip?.id;if(act(d=>Store.undoFinish(d,id),{again:undoTrip}))toast(t('undone'))};
 $('undoTrip').onclick=undoTrip;
@@ -49,13 +49,17 @@ $('undoTrip').onclick=undoTrip;
 // --- お知らせ(1つだけ、操作をさえぎらない場所に出す) ---
 let waiting=null,updating=false,hideHome=false;
 const standalone=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
+const applyUpdate=()=>{if(updating)return;updating=true;tip();const keepQ=()=>{try{sessionStorage.setItem('kaimono:q',$('q').value)}catch{}};keepQ();waiting.postMessage('update');
+ // 前の版が処理を終えず、交代できないことがある。通信できるのを確かめてから登録し直す(保存データには触れない)
+ setTimeout(async()=>{try{await get('index.html?fresh='+Date.now(),{cache:'no-store'});await reg.unregister();keepQ();location.reload()}catch{updating=false;tip();toast(t('upFail'))}},4000)};
 const tip=()=>{const r=rw(),s=Store.state.settings,used=r.stamps>0||sh().items.length>0;let x=null;
- if(waiting)x=['tipUp','update',()=>{try{sessionStorage.setItem('kaimono:q',$('q').value)}catch{}updating=true;waiting.postMessage('update')}];
+ if(Store.unsaved)x=['tipUnsaved','retry',()=>act(()=>{})];
+ else if(waiting)x=['tipUp','update',applyUpdate];
  else if(r.unseen.some(outfit))x=['tipNew','see',openWear];
  else if(navigator.standalone===false&&self===top&&!hideHome)x=['tipHome',used&&'move',()=>openBackup(),()=>{hideHome=true;tip()}];
  else if(Store.memory&&!hideHome)x=['nosave',null,null,()=>{hideHome=true;tip()}];
  else if(r.stamps-s.backupStamps>=10)x=['tipBack','backup',()=>openBackup(),()=>act(d=>{d.settings.backupStamps=d.rewards.stamps})];
- $('tip').hidden=!x;if(!x)return;const[p,b,n]=$('tip').firstElementChild.children;p.textContent=t(x[0]);b.hidden=!x[1];if(x[1])b.textContent=t(x[1]);b.onclick=x[2];n.hidden=!x[3];n.textContent=t(x[1]==='backup'?'later':'close');n.onclick=x[3]};
+ $('tip').hidden=!x;if(!x)return;const[p,b,n]=$('tip').firstElementChild.children;p.textContent=t(x[0]);b.hidden=!x[1];if(x[1])b.textContent=t(x[1]);b.disabled=updating&&x[1]==='update';if(b.disabled)b.textContent=t('updating');b.onclick=x[2];n.hidden=!x[3];n.textContent=t(x[1]==='backup'?'later':'close');n.onclick=x[3]};
 
 // --- バックアップと復元 ---
 let found=null;
@@ -75,7 +79,7 @@ $('rs').onsubmit=e=>{e.preventDefault();inspect($('rsText').value)};
 $('rsText').oninput=()=>{found=null;$('rsView').hidden=true};
 $('rsFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;inspect(f.size<5e6?await f.text().catch(()=>''):'')};
 const putBack=d=>{if(!Store.restore(d)){$('rsView').hidden=false;$('rsView').firstElementChild.textContent=t('rsFail');toast(t('rsFail'));return}
- claim(true);for(const x of document.querySelectorAll('dialog[open]'))x.close();paint();render();toast(t('rsOK'))};
+ quiet=true;claim();for(const x of document.querySelectorAll('dialog[open]'))x.close();paint();render();toast(t('rsOK'))};
 $('rsGo').onclick=()=>{if(found)putBack(found)};$('rsPrev').onclick=$('resPrev').onclick=()=>{const p=Store.previous();if(p)putBack(p)};
 $('emptyRs').onclick=$('resBack').onclick=openBackup;
 $('resStart').onclick=()=>{if(Store.startOver()){$('rescue').close();first()}else toast(t('saveFail'))};
@@ -107,20 +111,23 @@ for(const d of document.querySelectorAll('dialog:not(#rescue)'))d.onclick=e=>{if
 for(const b of document.querySelectorAll('[data-go]'))b.onclick=()=>{const g=b.dataset.go;$('menu').close();if(g==='wear')return openWear();if(g==='backup')return openBackup();if(g==='hist')drawHist();if(g==='order')drawOrder();$(g).showModal();$(g).scrollTop=0};
 
 // --- 起動 ---
-const first=()=>{const l=/^ko/i.test(navigator.language)?'ko':'ja';Store.update(d=>{d.settings.lang=l;d.shopping.hist=STARTERS[l].map(name=>({name,n:0}))});paint();render()};
+const first=()=>{const l=/^ko/i.test(navigator.language)?'ko':'ja';const d=structuredClone(Store.state);d.settings.lang=l;d.shopping.hist=STARTERS[l].map(name=>({name,n:0}));Store.begin(d);paint();render()};
+// 保存データを読めないときの画面。起動時と、使っている途中に気づいたときに出す
+const rescue=code=>{const n=code==='newer';$('resH').textContent=t(n?'resNew':'resH');$('resBack').hidden=$('resStart').hidden=n;$('resPrev').hidden=n||!Store.previous();$('reopen').hidden=!n;if(!$('rescue').open)$('rescue').showModal()};
 const boot=Store.init({getItem:k=>localStorage.getItem(k),setItem:(k,v)=>localStorage.setItem(k,v)});
 if(boot==='new')first();else{paint();render()}
-if(boot==='broken'||boot==='newer'){const n=boot==='newer';if(/^ko/i.test(navigator.language)){Store.state.settings.lang='ko';paint();render()}$('resH').textContent=t(n?'resNew':'resH');$('resBack').hidden=$('resStart').hidden=n;$('resPrev').hidden=n||!Store.previous();$('reopen').hidden=!n;$('rescue').showModal()}
+if(boot==='broken'||boot==='newer'){if(/^ko/i.test(navigator.language)){Store.state.settings.lang='ko';paint();render()}rescue(boot)}
 addEventListener('storage',e=>{if(e.key===Store.KEY){Store.reload();paint();render()}});
-const loaded=loadCatalog(boot==='migrated');
+quiet=boot==='migrated'||boot==='unsaved';const loaded=loadCatalog();
 if(standalone)navigator.storage?.persist?.().catch(()=>{});
 let reg=null;const sw=self===top&&location.protocol.startsWith('http')?navigator.serviceWorker:null;
 if(sw){const had=!!sw.controller;
  sw.register('sw.js',{updateViaCache:'none'}).then(r=>{reg=r;const see=w=>{if(!w)return;const f=()=>{if(w.state==='installed'&&sw.controller){waiting=w;tip()}};w.addEventListener('statechange',f);f()};see(r.waiting);r.addEventListener('updatefound',()=>see(r.installing))}).catch(()=>{});
  sw.addEventListener('controllerchange',()=>{if(updating)location.reload()});
- if(!had)Promise.all([sw.ready,loaded.then(refresh)]).then(()=>toast(t('offOK')))}
+ if(!had)Promise.all([sw.ready,loaded.then(refresh)]).then(()=>{if(trusted)toast(t('offOK'))})}
 loaded.then(refresh);
 // ホーム画面のアプリは裏で残り続けるので、戻ってきたときにも確かめる
+addEventListener('online',()=>refresh());
 let checked=Date.now();document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible')return;Store.reload();claim();render();if(Date.now()-checked>6e4){checked=Date.now();reg?.update().catch(()=>{});refresh()}});
 try{const q=sessionStorage.getItem('kaimono:q');if(q){$('q').value=q;sessionStorage.removeItem('kaimono:q')}}catch{}
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({q:$('q').value,b:$('bulk').value}));hot?.ready?.(d=>{if(d?.q)$('q').value=d.q;if(d?.b)$('bulk').value=d.b});

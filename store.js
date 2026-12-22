@@ -33,32 +33,37 @@ const fromOld=o=>{if(!obj(o)||!Array.isArray(o.items))fail('bad');const b=blank(
   shopping:{...b.shopping,items:o.items,hist:Array.isArray(o.hist)?o.hist:[],cats:o.cats,order:o.order},
   rewards:{...b.rewards,stamps:count(o.stamps)?o.stamps:0,wear:o.wear}})};
 
-let box=null,state=blank(),locked=false,memory=false;
+// unsaved: 起動時のデータ(移行した内容など)をまだ一度も書けていない
+let box=null,state=blank(),locked=false,memory=false,unsaved=false;
 const parse=raw=>{let o;try{o=JSON.parse(raw)}catch{fail('bad')}return check(o)};
 // 書き込みに成功したときだけ画面側の状態を差し替える
-const write=next=>{if(!memory)box.setItem(KEY,JSON.stringify(next));state=next};
-const latest=()=>{if(memory)return state;let raw;try{raw=box.getItem(KEY)}catch{return state}if(raw===null)return state;
- try{return parse(raw)}catch(e){if(e.code==='newer')throw e;return state}};
+const write=next=>{if(!memory)box.setItem(KEY,JSON.stringify(next));state=next;unsaved=false};
+// 最新の保存内容。読めない(read)・壊れている(bad)・新しい形式(newer)ときは例外にして、上書きさせない。
+// 保存がまだない(null)ときだけ、手元の内容を元にする。
+const latest=()=>{if(memory)return state;let raw;try{raw=box.getItem(KEY)}catch{fail('read')}if(raw===null)return state;
+ try{return parse(raw)}catch(e){if(e.code==='bad')try{box.setItem(BROKEN,raw)}catch{}throw e}};
 
 const api={
- get state(){return state},get memory(){return memory},get locked(){return locked},KEY,V,newId,
- // 戻り値: new(初めて) / ok / migrated / broken / newer
- init(storage){box=storage;locked=false;memory=false;state=blank();let raw,old;
+ get state(){return state},get memory(){return memory},get locked(){return locked},get unsaved(){return unsaved},KEY,V,newId,
+ // 戻り値: new(初めて) / ok / migrated / unsaved(移行した内容を保存できていない) / broken / newer
+ init(storage){box=storage;locked=memory=unsaved=false;state=blank();let raw,old;
   try{raw=box.getItem(KEY);old=box.getItem(OLD)}catch{memory=true;return'new'}
   if(raw!==null){try{state=parse(raw);return'ok'}catch(e){locked=true;
    if(e.code==='newer')return'newer';try{box.setItem(BROKEN,raw)}catch{}return'broken'}}
   if(old===null)return'new';
   let next;try{next=fromOld(JSON.parse(old))}catch{locked=true;return'broken'}
-  try{write(next)}catch{state=next}return'migrated'},
+  return this.begin(next)?'migrated':'unsaved'},
+ // 起動時の内容を用意する。書けなくても画面では使い、次の保存か次回の起動でやり直す
+ begin(next){try{write(next);return true}catch{state=next;unsaved=true;return false}},
  // 最新の保存内容を読み直してから fn で変更し、まとめて書く。fn が false を返したら何もしない。
- update(fn){if(locked)return{ok:false};let next,value;
-  try{next=structuredClone(latest());value=fn(next)}catch(e){if(e.code)return{ok:false};throw e}
+ update(fn){if(locked)return{ok:false,code:'locked'};let next,value;
+  try{next=structuredClone(latest());value=fn(next)}catch(e){if(typeof e.code==='string')return{ok:false,code:e.code};throw e}
   if(value===false)return{ok:true,value};next.rev++;
   const h=next.shopping.hist;while(h.length>MAX_HIST){let m=0;for(let i=1;i<h.length-1;i++)if(h[i].n<h[m].n)m=i;h.splice(m,1)}
-  try{write(next)}catch{return{ok:false}}return{ok:true,value}},
+  try{write(next)}catch{return{ok:false,code:'write'}}return{ok:true,value}},
  reload(){try{state=latest()}catch{}return state},
  // 壊れたデータは BROKEN に控えてあるので、はじめから使ってもよい
- startOver(){locked=false;state=blank();try{write(state);return true}catch{locked=true;return false}},
+ startOver(){if(!locked)try{box.setItem(PREV,JSON.stringify(state))}catch{}locked=false;state=blank();try{write(state);return true}catch{locked=true;return false}},
 
  // --- 買い物の完了と取消 ---
  touch(d){if(d.lastTrip)d.lastTrip={id:d.lastTrip.id,undoable:false,items:[]}},
@@ -77,7 +82,7 @@ const api={
   if(!obj(o))fail('bad');if(o.app==='kaimono'){if(o.type!=='backup'||!obj(o.data))fail('bad');return{at:typeof o.at==='string'?o.at:'',data:check(o.data)}}
   if(!('v'in o)&&Array.isArray(o.items))return{at:'',data:fromOld(o)};fail('bad')},
  // 今のデータを PREV に控えてから差し替える。途中で失敗しても今のデータは残る。
- restore(data){try{if(!memory){const raw=box.getItem(KEY);if(raw!==null&&!locked)box.setItem(PREV,raw)}
+ restore(data){try{if(!memory){const raw=box.getItem(KEY);if(raw!==null&&!locked){let now=raw;try{parse(raw)}catch{now=JSON.stringify(state)}box.setItem(PREV,now)}}
   write(check({...structuredClone(data),rev:Math.max(state.rev,data.rev)+1}));locked=false;return true}catch{return false}},
  previous(){try{const raw=box.getItem(PREV);return raw===null?null:parse(raw)}catch{return null}},
 };

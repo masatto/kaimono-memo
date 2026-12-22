@@ -1,5 +1,6 @@
 // ボリ: 表情、着せ替え画面、衣装の定義の読み込みと更新
-let CAT=null,sel=null,fresh=[],calm;
+// trusted: CAT が画像まで準備できた定義かどうか
+let CAT=null,trusted=false,sel=null,fresh=[],calm;
 const rw=()=>Store.state.rewards,outfit=id=>CAT?.items.find(i=>i.id===id),outName=i=>ko()?i.names.ko:i.name;
 const pic=f=>`<img src="${f}" alt="" width="504" height="510">`;
 // 本体に衣装を同じ枠で重ねる。知らない衣装なら本体だけを出す
@@ -29,20 +30,27 @@ const drawWear=()=>{if(!CAT)return;const r=rw(),n=r.stamps,o=outfit(sel),mine=!o
  const nx=list.filter(i=>!Object.hasOwn(r.owned,i.id)).sort((a,b)=>Catalog.stampsFor(a)-Catalog.stampsFor(b))[0];$('next').textContent=nx?t('next',Math.max(1,Catalog.stampsFor(nx)-n),outName(nx)):t('full')};
 const openWear=()=>{if(!CAT)return;fresh=rw().unseen.filter(outfit);sel=fresh[0]??(outfit(rw().wear)?rw().wear:'');drawWear();if(!$('wear').open)$('wear').showModal();$('wear').scrollTop=0};
 
-// 条件を満たした衣装を受け取る(買い物完了以外: 起動時、日付、定義の更新)
-const claim=quiet=>{if(!CAT)return;const a=Catalog.earned(CAT,rw().stamps,Date.now());if(a.some(([id])=>!Object.hasOwn(rw().owned,id)))Store.update(d=>Store.award(d,a,quiet))};
+// 条件を満たした衣装。画像の準備が済むまでは空(スタンプは残るので、準備ができしだい受け取れる)
+const earned=stamps=>CAT&&trusted?Catalog.earned(CAT,stamps,Date.now()):[];
+// 買い物完了以外での受け取り: 起動時、日付、定義の更新。移行・復元の直後は NEW を付けない(quiet)
+let quiet=false;
+const claim=()=>{if(!CAT||!trusted)return;const a=earned(rw().stamps),q=quiet;if(!a.some(([id])=>!Object.hasOwn(rw().owned,id))||Store.update(d=>Store.award(d,a,q)).ok)quiet=false};
 
 // --- 定義の読み込み。画像まで揃った状態を KEEP に控え、次からはそれをすぐ使う ---
 const KEEP='kaimono-wardrobe',IMGS='kaimono-img';
 const open=async n=>{try{return await caches.open(n)}catch{return null}};
 const get=async(u,o)=>{const r=await fetch(u,{signal:AbortSignal.timeout?.(10000),...o});if(!r.ok)throw new Error(u+' '+r.status);return r};
 const valid=async r=>{const c=await r.json(),e=Catalog.problems(c);if(e.length)throw new Error(e.join('\n'));return c};
-const ready=async urls=>{const c=await open(IMGS);try{await Promise.all(urls.map(async u=>{if(c&&await c.match(u))return;const r=await get(u);if(!/^image\//.test(r.headers.get('content-type')||''))throw new Error(u);if(c)await c.put(u,r).catch(()=>{})}));return true}catch{return false}};
+// 4枚とも取得できたか、さらに端末に保存できたかを分けて返す。保存機能のない環境では、取得できればそれ以上は望めないので 'stored' とみなす
+const ready=async urls=>{const c=await open(IMGS);let kept=true;try{await Promise.all(urls.map(async u=>{if(c&&await c.match(u).catch(()=>null))return;
+  const r=await get(u),type=r.headers.get('content-type')||'',b=await r.blob();if(!/^image\//.test(type)||!b.size)throw new Error(u);
+  if(c)await c.put(u,new Response(b,{headers:{'content-type':type}})).catch(()=>{kept=false})}));return kept?'stored':'fetched'}catch{return''}};
 let busy=null;
-const loadCatalog=async quiet=>{const k=await open(KEEP);try{const r=await k?.match('applied');if(r)CAT=await valid(r)}catch{}
+const loadCatalog=async()=>{const k=await open(KEEP);try{const r=await k?.match('applied');if(r){CAT=await valid(r);trusted=true}}catch{}
  if(!CAT)try{CAT=await valid(await get('wardrobe.json'))}catch{}
- claim(quiet);render()};
+ claim();render()};
 const refresh=()=>busy??=(async()=>{try{const next=await valid(await get('wardrobe.json?fresh='+Date.now(),{cache:'no-store'}));
-  if(CAT&&next.dataVersion<CAT.dataVersion)return;const m=await Catalog.merge(next,CAT,ready),s=JSON.stringify(m);
+  if(CAT&&next.dataVersion<CAT.dataVersion)return;const m=await Catalog.merge(next,trusted?CAT:null,ready),s=JSON.stringify(m);
+  if(!trusted&&!m.items.length)return; // 画像が1着分も届いていない。次の機会にやり直す
   await(await open(KEEP))?.put('applied',new Response(s,{headers:{'content-type':'application/json'}})).catch(()=>{});
-  if(s!==JSON.stringify(CAT)){CAT=m;claim();render();if($('wear').open)drawWear()}}catch(e){console.warn('衣装の更新を見送り:',e.message)}finally{busy=null}})();
+  if(!trusted||s!==JSON.stringify(CAT)){CAT=m;trusted=true;claim();render();if($('wear').open)drawWear()}}catch(e){console.warn('衣装の更新を見送り:',e.message)}finally{busy=null}})();
