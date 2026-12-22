@@ -19,15 +19,21 @@ const problems=c=>{const E=[],seen=new Set();
   pics(i.layers,at,E);text(i.message,at,E);const u=unlock(i);
   if(!obj(u)||typeof u.type!=='string')E.push(`${at}: 解放条件がありません`);
   else if(u.type==='stamp'&&!(Number.isSafeInteger(u.count)&&u.count>0))E.push(`${at}: スタンプ数は1以上の整数にしてください`);
+  else if(u.type==='count'&&!(KINDS.includes(u.of)&&Number.isSafeInteger(u.count)&&u.count>0))E.push(`${at}: of は ${KINDS.join('・')} のどれか、count は1以上の整数にしてください`);
+  else if(u.type==='owned'&&!(Array.isArray(u.ids)&&u.ids.length&&new Set(u.ids).size===u.ids.length&&u.ids.every(x=>x!==i.id&&c.items.some(y=>obj(y)&&y.id===x))))E.push(`${at}: ids には、定義にある他の衣装の id を重複なく並べてください`);
   else if(u.type==='date'&&!(day(u.from)&&day(u.to)&&u.from<=u.to))E.push(`${at}: 日付は 2026-12-24 の形で、from を to 以前にしてください`)});
  return E};
+// 隠しミッションで使える記録。trips は買い物完了の回数(スタンプ)
+const KINDS=['pats','trips','items','bread','fruit','veg','night'];
 const sameArt=(a,b)=>POSES.every(p=>a.layers[p]===b.layers[p]); // 画像が同じなら、名前や条件の変更は採用してよい
 const today=now=>new Date(now+9*36e5).toISOString().slice(0,10); // 日本・韓国の日付(UTC+9)
-const met=(i,stamps,now)=>{if(i.enabled===false)return false;const u=unlock(i);
- if(u.type==='stamp')return stamps>=u.count;if(u.type==='date'){const d=today(now);return d>=u.from&&d<=u.to}return false}; // 知らない条件は未達成
-return{POSES,problems,unlock,met,today,
+const met=(i,stamps,now,r)=>{if(i.enabled===false)return false;const u=unlock(i);
+ if(u.type==='stamp')return stamps>=u.count;if(u.type==='date'){const d=today(now);return d>=u.from&&d<=u.to}
+ if(u.type==='count')return(u.of==='trips'?stamps:r?.counts?.[u.of]||0)>=u.count;if(u.type==='owned')return u.ids.every(x=>Object.hasOwn(r?.owned||{},x));return false}; // 知らない条件は未達成
+return{POSES,KINDS,problems,unlock,met,today,
  stampsFor:i=>unlock(i).type==='stamp'?unlock(i).count:0,
- earned:(c,stamps,now)=>c.items.filter(i=>met(i,stamps,now)).map(i=>[i.id,unlock(i).type]),
+ // r は保存データの rewards。隠しミッション(count・owned)の判定に使う
+ earned:(c,stamps,now,r)=>c.items.filter(i=>met(i,stamps,now,r)).map(i=>[i.id,unlock(i).type]),
  // 画面に出す衣装。秘密・停止中・スタンプ以外は、もらうまで出さない
  visible:(c,owned)=>c.items.filter(i=>Object.hasOwn(owned,i.id)||(i.enabled!==false&&!i.secret&&unlock(i).type==='stamp')).sort((a,b)=>(a.order??1e6)-(b.order??1e6)),
  // 新しい定義のうち、画像が揃った衣装だけを採用する。ready の戻り値は 'stored'(端末に保存済み) / 'fetched'(取得できたが保存できない) / ''(取得できない)

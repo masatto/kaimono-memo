@@ -26,7 +26,9 @@ const check=o=>{
    cats:obj(s.cats)?Object.fromEntries(Object.entries(s.cats).filter(([,c])=>typeof c==='string')):{},order:Array.isArray(s.order)?s.order.filter(x=>typeof x==='string'):[]},
   rewards:{...b.rewards,...r,owned,wear:typeof r.wear==='string'&&(!r.wear||ID.test(r.wear))?r.wear:'',
    unseen:Array.isArray(r.unseen)?[...new Set(r.unseen)].filter(x=>Object.hasOwn(owned,x)):[],gifts:obj(r.gifts)?r.gifts:{},counts:{...b.rewards.counts,...(obj(r.counts)?r.counts:{})}},
-  lastTrip:obj(l)&&typeof l.id==='string'?{id:l.id,undoable:l.undoable===true&&r.stamps>0,items:l.undoable===true?items(l.items):[]}:null}};
+  lastTrip:obj(l)&&typeof l.id==='string'?{id:l.id,undoable:l.undoable===true&&r.stamps>0,items:l.undoable===true?items(l.items):[],...(l.undoable===true&&obj(l.tally)?{tally:tallyOf(l.tally)}:{})}:null}};
+// 直前の完了で足した数。取消のときに同じだけ引く
+const tallyOf=x=>obj(x)?Object.fromEntries(Object.entries(x).filter(([k,n])=>/^[a-z]{1,20}$/.test(k)&&count(n))):{};
 // 以前の形(kaimono-v1)から変換する。元のデータには触れない。
 const fromOld=o=>{if(!obj(o)||!Array.isArray(o.items))fail('bad');const b=blank();
  return check({...b,settings:{...b.settings,lang:o.lang==='ko'?'ko':'ja'},
@@ -67,13 +69,16 @@ const api={
 
  // --- 買い物の完了と取消 ---
  touch(d){if(d.lastTrip)d.lastTrip={id:d.lastTrip.id,undoable:false,items:[]}},
- finish(d,tripId){const s=d.shopping;if(s.tripId!==tripId||!s.items.some(i=>i.done))return false;
-  d.lastTrip={id:tripId,undoable:true,items:s.items};s.items=s.items.filter(i=>!i.done);s.tripId=newId();d.rewards.stamps++;return true},
+ // tally(買った商品)は {items:3,veg:1} のような行数を返す。数えるのはここだけで、チェックの付け外しでは数えない
+ finish(d,tripId,tally){const s=d.shopping;if(s.tripId!==tripId||!s.items.some(i=>i.done))return false;
+  const n=tally?tallyOf(tally(s.items.filter(i=>i.done))):{},c=d.rewards.counts;for(const k in n)c[k]=(count(c[k])?c[k]:0)+n[k];
+  d.lastTrip={id:tripId,undoable:true,items:s.items,tally:n};s.items=s.items.filter(i=>!i.done);s.tripId=newId();d.rewards.stamps++;return true},
  undoFinish(d,tripId){const l=d.lastTrip;if(!l||!l.undoable||l.id!==tripId)return false;
-  d.shopping.items=l.items;d.shopping.tripId=l.id;d.rewards.stamps=Math.max(0,d.rewards.stamps-1);d.lastTrip=null;return true},
- // 衣装は1着につき1回だけ。戻り値は今回増えたID
+  d.shopping.items=l.items;d.shopping.tripId=l.id;d.rewards.stamps=Math.max(0,d.rewards.stamps-1);
+  const c=d.rewards.counts;for(const[k,n]of Object.entries(tallyOf(l.tally)))c[k]=Math.max(0,(count(c[k])?c[k]:0)-n);d.lastTrip=null;return true},
+ // 衣装は1着につき1回だけ。戻り値は今回増えたID。quiet(移行・復元の直後)でも、隠しミッションの衣装には NEW を付ける
  award(d,ids,quiet){const r=d.rewards,got=ids.filter(([id])=>!Object.hasOwn(r.owned,id));if(!got.length)return false;
-  for(const[id,by]of got){r.owned[id]={at:new Date().toISOString(),by};if(!quiet)r.unseen.push(id)}return got.map(g=>g[0])},
+  for(const[id,by]of got){r.owned[id]={at:new Date().toISOString(),by};if(!quiet||by==='count'||by==='owned')r.unseen.push(id)}return got.map(g=>g[0])},
 
  // --- バックアップ ---
  exportText(app){return JSON.stringify({app:'kaimono',type:'backup',appVersion:app,at:new Date().toISOString(),data:state})},

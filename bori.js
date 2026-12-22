@@ -12,7 +12,8 @@ const drawPet=(line,...v)=>{const a=Store.state.shopping.items,todo=a.some(i=>!i
  const h=pup(line?(todo?'jump':'cheer'):a.length?'idle':'nap',outfit(rw().wear),172),p=$('pet');if(p.dataset.h!==h){p.innerHTML=h;p.dataset.h=h}
  p.classList.remove('yay');if(line){void p.offsetWidth;p.classList.add('yay')}
  clearTimeout(calm);if(line)calm=setTimeout(drawPet,2600);$('dot').hidden=!rw().unseen.length};
-const pat=()=>{Store.update(d=>{d.rewards.counts.pats=(d.rewards.counts.pats||0)+1});drawPet('sPat'+(1+Math.floor(Math.random()*3)))};
+// なでて衣装が届いても画面は開かない(連打中の押し間違いを防ぐ)。お知らせだけ出す
+const pat=()=>{const r=Store.update(d=>{d.rewards.counts.pats=(d.rewards.counts.pats||0)+1;return grant(d)||null});if(r.value)tip();drawPet('sPat'+(1+Math.floor(Math.random()*3)))};
 
 const LOCK='M7 11V8a5 5 0 0 1 10 0v3M5 11h14v9H5z',PAW='<svg viewBox="0 0 40 40"><ellipse cx="20" cy="27" rx="10" ry="8"/><ellipse cx="7" cy="18" rx="4" ry="5"/><ellipse cx="15" cy="10" rx="4" ry="5.5"/><ellipse cx="25" cy="10" rx="4" ry="5.5"/><ellipse cx="33" cy="18" rx="4" ry="5"/></svg>';
 const drawWear=()=>{if(!CAT)return;const r=rw(),n=r.stamps,o=outfit(sel),mine=!o||Object.hasOwn(r.owned,sel),list=[...Catalog.visible(CAT,r.owned),...giftOutfits()],yay=fresh.length&&fresh.includes(sel);
@@ -32,10 +33,14 @@ const drawWear=()=>{if(!CAT)return;const r=rw(),n=r.stamps,o=outfit(sel),mine=!o
 const openWear=()=>{if(!CAT)return;fresh=rw().unseen.filter(outfit);sel=fresh[0]??(outfit(rw().wear)?rw().wear:'');drawWear();if(!$('wear').open)$('wear').showModal();$('wear').scrollTop=0};
 
 // 条件を満たした衣装。画像の準備が済むまでは空(スタンプは残るので、準備ができしだい受け取れる)
-const earned=stamps=>CAT&&trusted?Catalog.earned(CAT,stamps,Date.now()):[];
+const earned=r=>CAT&&trusted?Catalog.earned(CAT,r.stamps,Date.now(),r):[];
+// 満たした分をすべて付ける。「12着そろえる」のように、付けたことで満たす条件もあるので、増えなくなるまで見る
+const grant=(d,q)=>{const all=[];for(let got;got=Store.award(d,earned(d.rewards),q);)all.push(...got);return all.length?all:false};
+// 深夜(0:00〜4:59)に開いたことを記録する。画像の準備中でも記録は残り、あとから受け取れる
+const lateNight=()=>{if(new Date().getHours()<5&&!rw().counts.night)Store.update(d=>{if(d.rewards.counts.night)return false;d.rewards.counts.night=1})};
 // 買い物完了以外での受け取り: 起動時、日付、定義の更新。移行・復元の直後は NEW を付けない(quiet)
 let quiet=false;
-const claim=()=>{if(!CAT||!trusted)return;const a=earned(rw().stamps),q=quiet;if(!a.some(([id])=>!Object.hasOwn(rw().owned,id))||Store.update(d=>Store.award(d,a,q)).ok)quiet=false};
+const claim=()=>{if(!CAT||!trusted)return;const q=quiet;if(!earned(rw()).some(([id])=>!Object.hasOwn(rw().owned,id))||Store.update(d=>grant(d,q)).ok)quiet=false};
 
 // --- 定義の読み込み。画像まで揃った状態を KEEP に控え、次からはそれをすぐ使う ---
 const KEEP='kaimono-wardrobe',IMGS='kaimono-img';

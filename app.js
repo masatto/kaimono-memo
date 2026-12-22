@@ -9,8 +9,13 @@ const act=(fn,{edit,again}={})=>{const r=Store.update(d=>{const v=fn(d);if(v!==f
  if(!r.ok){if(r.code==='bad'||r.code==='newer'){rescue(r.code);return false}toast(t('saveFail'),{label:t('retry'),run:again||(()=>act(fn,{edit}))});return false}if(quiet)claim();render();return r.value!==false};
 const keep=()=>{const{items,hist,tripId}=structuredClone(sh());return{label:t('undo'),run:()=>act(d=>{if(d.shopping.tripId!==tripId)return false;d.shopping.items=items;d.shopping.hist=hist},{edit:1})}};
 
-const guess=name=>{const k=norm(name),c=sh().cats;if(Object.hasOwn(c,k))return c[k];if(/^(冷凍|냉동)/.test(k))return'frozen';
- let best,score=-1;for(const[w,c]of words){const i=k.lastIndexOf(w);if(i<0)continue;const s=(i+w.length)*100+w.length;if(s>score)score=s,best=c}return best||'other'};
+// 名前の後ろにある語・長い語を優先して選ぶ → [語, 売り場]
+const hit=k=>{let best,score=-1;for(const w of words){const i=k.lastIndexOf(w[0]);if(i<0)continue;const s=(i+w[0].length)*100+w[0].length;if(s>score)score=s,best=w}return best};
+const guess=name=>{const k=norm(name),c=sh().cats;if(Object.hasOwn(c,k))return c[k];if(/^(冷凍|냉동)/.test(k))return'frozen';return hit(k)?.[1]||'other'};
+// 種類: bread / fruit / veg / snack / ''。手動で移した知らない商品は、野菜か果物か推測しない
+const kind=name=>{const g=guess(name);if(g==='snack')return g;const h=hit(norm(name));if(h?.[1]!==g)return'';return g==='staple'?(breads.has(h[0])?'bread':''):g==='veg'?(fruits.has(h[0])?'fruit':'veg'):''};
+// 買った商品を1行=1で数える(数量は見ない)
+const tally=a=>{const n={items:a.length};for(const i of a){const k=kind(i.name);if(k&&k!=='snack')n[k]=(n[k]||0)+1}return n};
 const parse=raw=>{let s=raw.trim();
  if(/^([-*]\s*)?(\[[xX]\]|[☑✅✓✔])/.test(s))return null;
  s=s.replace(/^([-*]\s+)?\[\s?\]\s*/,'').replace(/^[-*・•◦○☐□]\s*/,'').trim();if(!s)return null;
@@ -42,7 +47,7 @@ const render=()=>{const s=sh(),todo=s.items.filter(i=>!i.done),done=s.items.filt
 
 // --- 買い物の完了と取消 ---
 $('finish').onclick=()=>{const id=$('finish').dataset.trip;let got;
- if(!act(d=>{if(!Store.finish(d,id))return false;got=Store.award(d,earned(d.rewards.stamps))},{again:()=>$('finish').onclick()}))return;
+ if(!act(d=>{if(!Store.finish(d,id,tally))return false;got=grant(d)},{again:()=>$('finish').onclick()}))return;
  $('toast').hidden=true;drawPet('sBye');if(got)openWear();else toast(t('byeN',rw().stamps),{label:t('undo'),run:undoTrip,face:1})};
 const undoTrip=()=>{const id=Store.state.lastTrip?.id;if(act(d=>Store.undoFinish(d,id),{again:undoTrip}))toast(t('undone'))};
 $('undoTrip').onclick=undoTrip;
@@ -122,7 +127,7 @@ const boot=Store.init({getItem:k=>localStorage.getItem(k),setItem:(k,v)=>localSt
 if(boot==='new')first();else{paint();render()}
 if(boot==='broken'||boot==='newer'){if(/^ko/i.test(navigator.language)){Store.state.settings.lang='ko';paint();render()}rescue(boot)}
 addEventListener('storage',e=>{if(e.key===Store.KEY){Store.reload();paint();render();loadGifts()}});
-quiet=boot==='migrated'||boot==='unsaved';const loaded=loadCatalog();loadGifts();
+quiet=boot==='migrated'||boot==='unsaved';lateNight();const loaded=loadCatalog();loadGifts();
 if(standalone)navigator.storage?.persist?.().catch(()=>{});
 let reg=null;const sw=self===top&&location.protocol.startsWith('http')?navigator.serviceWorker:null;
 if(sw){const had=!!sw.controller;
@@ -132,6 +137,6 @@ if(sw){const had=!!sw.controller;
 loaded.then(refresh);
 // ホーム画面のアプリは裏で残り続けるので、戻ってきたときにも確かめる
 addEventListener('online',()=>{refresh();loadGifts()});
-let checked=Date.now();document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible')return;Store.reload();claim();render();loadGifts();if(Date.now()-checked>6e4){checked=Date.now();reg?.update().catch(()=>{});refresh()}});
+let checked=Date.now();document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible')return;Store.reload();lateNight();claim();render();loadGifts();if(Date.now()-checked>6e4){checked=Date.now();reg?.update().catch(()=>{});refresh()}});
 try{const q=sessionStorage.getItem('kaimono:q');if(q){$('q').value=q;sessionStorage.removeItem('kaimono:q')}}catch{}
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({q:$('q').value,b:$('bulk').value}));hot?.ready?.(d=>{if(d?.q)$('q').value=d.q;if(d?.b)$('bulk').value=d.b});
