@@ -189,7 +189,7 @@ const drawOrder=()=>{const o=order();$('orderL').replaceChildren(...o.map((id,n)
  return el('li',{className:'row'},el('span',{textContent:catName(id)}),mv(-1,'M6 15l6-6 6 6','up'),mv(1,'M6 9l6 6 6-6','down'))}))};
 const paint=()=>{const l=ko()?'ko':'ja';document.documentElement.lang=l;document.title=t('app');document.querySelector('[name=apple-mobile-web-app-title]').content=t('app');
  for(const e of document.querySelectorAll('[data-t]'))e.textContent=t(e.dataset.t);for(const e of document.querySelectorAll('[data-a]'))e.setAttribute('aria-label',t(e.dataset.a));for(const e of document.querySelectorAll('[data-p]'))e.placeholder=t(e.dataset.p);
- $('lang').textContent=t('other');$('lang').lang=l==='ko'?'ja':'ko';$('eCat').replaceChildren(...CATS.map(c=>el('option',{value:c[0],textContent:catName(c[0])})))};
+ $('lang').querySelector('small').lang=l==='ko'?'ja':'ko';$('eCat').replaceChildren(...CATS.map(c=>el('option',{value:c[0],textContent:catName(c[0])})))};
 // 一度も使っていない初期の「いつもの」だけ、選んだ言語に置き換える
 $('lang').onclick=()=>{const l=ko()?'ja':'ko',f=ko()?'ko':'ja';$('menu').close();if(act(d=>{const h=d.shopping.hist;for(const x of h){const n=x.n?-1:STARTERS[f].indexOf(x.name);if(n>=0&&!h.some(y=>y.name===STARTERS[l][n]))x.name=STARTERS[l][n]}d.settings.lang=l})){$('toast').hidden=true;paint();render()}};
 $('add').onsubmit=e=>{e.preventDefault();if(addText($('q').value,()=>$('add').requestSubmit())){$('q').value='';$('q').focus({preventScroll:true})}};
@@ -197,7 +197,7 @@ $('q').onpaste=e=>{const x=e.clipboardData.getData('text');if(/[\r\n]/.test(x.tr
 $('paste').querySelector('form').onsubmit=e=>{e.preventDefault();$('paste').close();if(addText($('bulk').value,()=>$('paste').querySelector('form').requestSubmit()))$('bulk').value=''};
 $('copy').onclick=async()=>{$('menu').close();const text=order().flatMap(id=>sh().items.filter(i=>!i.done&&guess(i.name)===id)).map(i=>'・'+i.name+(i.qty?' ×'+i.qty:'')).join('\n');
  if(!text)return toast(t('none'));try{await navigator.clipboard.writeText(text);toast(t('copied'))}catch{toast(t('nocopy'))}};
-$('pet').onclick=pat;$('wearB').onclick=openWear;$('menuB').onclick=()=>$('menu').showModal();$('pasteB').onclick=()=>$('paste').showModal();
+$('pet').onclick=pat;$('wearB').onclick=openWear;$('menuB').onclick=()=>{$('menu').showModal();$('menu').scrollTop=0};$('pasteB').onclick=()=>$('paste').showModal();
 $('wearGo').onclick=()=>{const id=sel;if(act(d=>{d.rewards.wear=id},{again:()=>$('wearGo').onclick()}))drawWear()};
 $('wear').onclose=()=>{const seen=fresh;fresh=[];if(seen.length)act(d=>{d.rewards.unseen=d.rewards.unseen.filter(x=>!seen.includes(x))});if(rw().wear&&rw().wear!==wore)react('wear');else drawPet()};
 // 画面を閉じたら、その中に出していたお知らせを外へ戻す
