@@ -23,15 +23,16 @@ const fetchGift=async(id,code)=>{const c=await open(GCACHE);let hit;try{hit=awai
 // 受け取り済みの画像を裏で用意する。着ている衣装を先に、1つずつ。買い物の操作は待たせない
 let arting=null;
 const loadGifts=()=>arting??=(async()=>{await null;try{const worn=rw().wear;for(const id of giftIds().sort((a,b)=>('gift-'+b===worn)-('gift-'+a===worn))){if(ART.has(id))continue;
-  try{await fetchGift(id,rw().gifts[id].code);drawPet();if($('wear').open)drawWear();if(showing===id&&!$('gShow').hidden)drawGift()}catch(e){if(!e.code)console.warn('プレゼントの画像を用意できませんでした')}}}finally{arting=null}})();
+  try{await fetchGift(id,rw().gifts[id].code);drawPet();if($('wear').open)drawWear();if($('album').open)drawAlbum();if(showing==='gift-'+id&&!$('gShow').hidden)drawGift()}catch(e){if(!e.code)console.warn('プレゼントの画像を用意できませんでした')}}}finally{arting=null}})();
 
 // --- 画面: 入力(gForm) → 箱(gBox) → 衣装(gShow) → 手紙(gLetter) ---
-let showing=null,taking=false,popping=0;
+// showing: 見せている衣装の key(gift-…。手紙だけなら期間限定の衣装も)。returnTo: 閉じたら戻るアルバムのページ
+let showing=null,returnTo=null,taking=false,popping=0;
 // 演出の絵は、この画面を初めて開くときに読み込む(起動を遅くしない)
 const giftPage=p=>{for(const i of $('gift').querySelectorAll('img[data-src]')){i.src=i.dataset.src;i.removeAttribute('data-src')}
  for(const x of['gForm','gBox','gShow','gLetter'])$(x).hidden=x!==p;if(!$('gift').open)$('gift').showModal();$('gift').scrollTop=0};
 const openGift=()=>{$('gMsg').textContent='';giftPage('gForm')};
-const showBox=id=>{showing=id;clearTimeout(popping);popping=0;$('gTap').classList.remove('pop');$('gPup').innerHTML=pup('jump',outfit(rw().wear),130);giftPage('gBox')};
+const showBox=id=>{showing='gift-'+id;clearTimeout(popping);popping=0;$('gTap').classList.remove('pop');$('gPup').innerHTML=pup('jump',outfit(rw().wear),130);giftPage('gBox')};
 const takeGift=async text=>{if(taking)return;const say=(k,...v)=>{$('gMsg').textContent=k?t(k,...v):''},code=Gift.find(text);if(!code)return say('gBadCode');
  taking=true;$('gGo').disabled=true;say('gWait');
  try{const id=await Gift.id(code);
@@ -41,19 +42,21 @@ const takeGift=async text=>{if(taking)return;const say=(k,...v)=>{$('gMsg').text
    if(!r.ok){if(r.code==='bad'||r.code==='newer'){$('gift').close();rescue(r.code);return}throw oops('save')}render()}
   say();$('gCode').value='';if(!ART.has(id))loadGifts();
   if(!$('gift').open)return; // 待っている間に閉じた。お知らせから開けられる
-  if(rw().gifts[id].opened){showing=id;drawGift();giftPage('gShow')}else showBox(id)
+  if(rw().gifts[id].opened){showing='gift-'+id;drawGift();giftPage('gShow')}else showBox(id)
  }catch(e){say({missing:'gMissing',net:'gNet',broken:'gBroken',save:'gSave'}[e.code]||'gBroken')}finally{taking=false;$('gGo').disabled=false}};
-const drawGift=()=>{const k='gift-'+showing,o=giftOutfit(k);if(!o)return;$('gName').textContent=t('got',outName(o));$('gWear').innerHTML=pup('cheer',o,190);
+const drawGift=()=>{const k=showing,o=outfit(k);if(!o)return;$('gName').textContent=t('got',outName(o));$('gWear').innerHTML=pup('cheer',o,190);
  const m=o.message?.[ko()?'ko':'ja']||'';$('gText').replaceChildren(...lines(m));$('gText').className=m.length>90?'long':'';$('gNote').hidden=!!o.layers;const on=rw().wear===k;$('gNow').hidden=on;$('gLater').textContent=t(on?'close':'gLater')};
-// 中身を見せた時点で「開けた」と記録する。途中で閉じたら、次は箱からやり直せる
-const reveal=()=>{clearTimeout(popping);popping=0;const id=showing,k='gift-'+id;
- if(!act(d=>{const g=d.rewards.gifts[id];if(!g)return false;g.opened=true;d.rewards.owned[k]??={at:new Date().toISOString(),by:'gift'}},{again:reveal})){$('gTap').classList.remove('pop');return}
+const showLetter=k=>{showing=k;drawGift();giftPage('gLetter')};
+// 中身を見せた時点で「開けた」と記録する。途中で閉じたら、次は箱からやり直せる。
+// 開封済みの再生では何も書かない(受取日や所持が変わらないように)
+const reveal=()=>{clearTimeout(popping);popping=0;const k=showing,id=k.slice(5);
+ if(!rw().gifts[id]?.opened&&!act(d=>{const g=d.rewards.gifts[id];if(!g)return false;g.opened=true;d.rewards.owned[k]??={at:new Date().toISOString(),by:'gift'}},{again:reveal})){$('gTap').classList.remove('pop');return}
  drawGift();giftPage('gShow');$('gWear').classList.remove('yay');void $('gWear').offsetWidth;$('gWear').classList.add('yay')};
 $('gTap').onclick=()=>{if(popping||matchMedia('(prefers-reduced-motion: reduce)').matches)return reveal();$('gTap').classList.add('pop');popping=setTimeout(reveal,1950)};
-$('gift').onclose=()=>{clearTimeout(popping);popping=0;showing=null;drawPet()};
+$('gift').onclose=()=>{clearTimeout(popping);popping=0;showing=null;const k=returnTo;returnTo=null;if(k)openAlbum(k);else drawPet()};
 $('gFormF').onsubmit=e=>{e.preventDefault();takeGift($('gCode').value)};
 $('gRead').onclick=()=>giftPage('gLetter');
-$('gNow').onclick=()=>{const k='gift-'+showing;if(act(d=>{d.rewards.wear=k},{again:()=>$('gNow').onclick()})){$('gift').close();react('wear')}};
+$('gNow').onclick=()=>{const k=showing;if(act(d=>{d.rewards.wear=k},{again:()=>$('gNow').onclick()})){returnTo=null;$('gift').close();react('wear')}};
 $('gLater').onclick=()=>$('gift').close();
-$('wearL').onclick=()=>{const id=sel.slice(5);$('wear').close();showing=id;drawGift();giftPage('gLetter')};
+$('wearL').onclick=()=>{const k=sel;$('wear').close();showLetter(k)};
 $('gOpen').onclick=()=>{$('wear').close();openGift()};

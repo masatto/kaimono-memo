@@ -119,7 +119,7 @@ $('wear').onclose=()=>{const seen=fresh;fresh=[];if(seen.length)act(d=>{d.reward
 // 画面を閉じたら、その中に出していたお知らせを外へ戻す
 document.addEventListener('close',e=>{if(e.target.contains?.($('toast')))document.body.append($('toast'))},true);
 for(const d of document.querySelectorAll('dialog:not(#rescue)'))d.onclick=e=>{if(e.target===d||e.target.closest('[data-x]'))d.close()};
-for(const b of document.querySelectorAll('[data-go]'))b.onclick=()=>{const g=b.dataset.go;$('menu').close();if(g==='wear')return openWear();if(g==='backup')return openBackup();if(g==='gift')return openGift();if(g==='hist')drawHist();if(g==='order')drawOrder();$(g).showModal();$(g).scrollTop=0};
+for(const b of document.querySelectorAll('[data-go]'))b.onclick=()=>{const g=b.dataset.go;$('menu').close();if(g==='wear')return openWear();if(g==='backup')return openBackup();if(g==='gift')return openGift();if(g==='album')return openAlbum();if(g==='hist')drawHist();if(g==='order')drawOrder();$(g).showModal();$(g).scrollTop=0};
 
 // --- 起動 ---
 const first=()=>{const l=/^ko/i.test(navigator.language)?'ko':'ja';const d=structuredClone(Store.state);d.settings.lang=l;d.shopping.hist=STARTERS[l].map(name=>({name,n:0}));Store.begin(d);paint();render()};

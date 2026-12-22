@@ -1,7 +1,7 @@
 // アプリ本体は版ごとにまとめて保存し、保存済みからすぐ起動する。新しい版は裏で揃え、「更新」を押すまで待つ。
 // 衣装の定義と画像は別に扱うので、衣装だけの追加でアプリの更新は起きない。
-const VERSION='0c594c7b71',APP='kaimono-app-'+VERSION,IMG='kaimono-img';
-const CORE=['./','index.html','data.js','store.js','lines.js','voice.js','catalog.js','giftcode.js','app.js','bori.js','gift.js','wardrobe.json','manifest.webmanifest','icon-bori-180.png','icon-bori-512.png','opening/box-base.webp','opening/box-lid.webp','opening/confetti.webp','opening/bori-letter.webp'];
+const VERSION='748ddbacd6',APP='kaimono-app-'+VERSION,IMG='kaimono-img';
+const CORE=['./','index.html','data.js','store.js','lines.js','voice.js','catalog.js','giftcode.js','app.js','bori.js','gift.js','album.js','wardrobe.json','manifest.webmanifest','icon-bori-180.png','icon-bori-512.png','opening/box-base.webp','opening/box-lid.webp','opening/confetti.webp','opening/bori-letter.webp'];
 const url=f=>new URL(f,self.registration.scope).href;
 self.addEventListener('install',e=>e.waitUntil((async()=>{
   const c=await caches.open(APP);await c.addAll(CORE.map(f=>new Request(url(f),{cache:'reload'})));
