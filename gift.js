@@ -25,9 +25,11 @@ let arting=null;
 const loadGifts=()=>arting??=(async()=>{await null;try{const worn=rw().wear;for(const id of giftIds().sort((a,b)=>('gift-'+b===worn)-('gift-'+a===worn))){if(ART.has(id))continue;
   try{await fetchGift(id,rw().gifts[id].code);drawPet();if($('wear').open)drawWear();if(showing===id&&!$('gShow').hidden)drawGift()}catch(e){if(!e.code)console.warn('プレゼントの画像を用意できませんでした')}}}finally{arting=null}})();
 
-// --- 画面: 入力(gForm) → 箱(gBox) → 中身(gShow) ---
+// --- 画面: 入力(gForm) → 箱(gBox) → 衣装(gShow) → 手紙(gLetter) ---
 let showing=null,taking=false,popping=0;
-const giftPage=p=>{for(const x of['gForm','gBox','gShow'])$(x).hidden=x!==p;if(!$('gift').open)$('gift').showModal();$('gift').scrollTop=0};
+// 演出の絵は、この画面を初めて開くときに読み込む(起動を遅くしない)
+const giftPage=p=>{for(const i of $('gift').querySelectorAll('img[data-src]')){i.src=i.dataset.src;i.removeAttribute('data-src')}
+ for(const x of['gForm','gBox','gShow','gLetter'])$(x).hidden=x!==p;if(!$('gift').open)$('gift').showModal();$('gift').scrollTop=0};
 const openGift=()=>{$('gMsg').textContent='';giftPage('gForm')};
 const showBox=id=>{showing=id;clearTimeout(popping);popping=0;$('gTap').classList.remove('pop');$('gPup').innerHTML=pup('jump',outfit(rw().wear),130);giftPage('gBox')};
 const takeGift=async text=>{if(taking)return;const say=(k,...v)=>{$('gMsg').textContent=k?t(k,...v):''},code=Gift.find(text);if(!code)return say('gBadCode');
@@ -47,9 +49,10 @@ const drawGift=()=>{const k='gift-'+showing,o=giftOutfit(k);if(!o)return;$('gNam
 const reveal=()=>{clearTimeout(popping);popping=0;const id=showing,k='gift-'+id;
  if(!act(d=>{const g=d.rewards.gifts[id];if(!g)return false;g.opened=true;d.rewards.owned[k]??={at:new Date().toISOString(),by:'gift'}},{again:reveal})){$('gTap').classList.remove('pop');return}
  drawGift();giftPage('gShow');$('gWear').classList.remove('yay');void $('gWear').offsetWidth;$('gWear').classList.add('yay')};
-$('gTap').onclick=()=>{if(popping||matchMedia('(prefers-reduced-motion: reduce)').matches)return reveal();$('gTap').classList.add('pop');popping=setTimeout(reveal,1700)};
+$('gTap').onclick=()=>{if(popping||matchMedia('(prefers-reduced-motion: reduce)').matches)return reveal();$('gTap').classList.add('pop');popping=setTimeout(reveal,1950)};
 $('gift').onclose=()=>{clearTimeout(popping);popping=0;showing=null;drawPet()};
 $('gFormF').onsubmit=e=>{e.preventDefault();takeGift($('gCode').value)};
+$('gRead').onclick=()=>giftPage('gLetter');
 $('gNow').onclick=()=>{const k='gift-'+showing;if(act(d=>{d.rewards.wear=k},{again:()=>$('gNow').onclick()})){$('gift').close();drawPet('sTada')}};
 $('gLater').onclick=()=>$('gift').close();
 $('gOpen').onclick=()=>{$('wear').close();openGift()};
