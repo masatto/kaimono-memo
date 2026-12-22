@@ -3,16 +3,19 @@
 使い方: python3 tools/import_outfits.py <素材フォルダ>
 素材フォルダには manifest.json と、そこに書かれた 1024x1024 の透過PNGを置く。
 manifest.json の各衣装: id, name, names.ko, layers(idle/nap/jump/cheer)、
+  表情(座りポーズ専用)は "faces":{"please":"faces/please.png"} の形。
   スタンプ衣装は stamps、それ以外は unlock。任意で secret, message, order, enabled。
 終わったら: node tools/check.js --fix
 """
 import hashlib, json, os, sys
+from PIL import Image
 from concurrent.futures import ThreadPoolExecutor
 from art import webp
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 POSES = ('idle', 'nap', 'jump', 'cheer')
 src = os.path.realpath(sys.argv[1])
+FACE = (327, 444, 700, 591)  # 座りポーズの目・鼻・口・ほおの範囲(1024x1024 での位置)
 
 
 def convert(job):
@@ -33,12 +36,24 @@ dst = os.path.join(ROOT, 'wardrobe.json')
 cat = json.load(open(dst, encoding='utf8')) if os.path.exists(dst) else {'schema': 2, 'dataVersion': 0, 'base': {}, 'items': []}
 os.makedirs(os.path.join(ROOT, 'bori'), exist_ok=True)
 jobs = [(man['base'][p], p) for p in POSES if p in man.get('base', {})]
+for n, f in man.get('faces', {}).items():
+    b = Image.open(os.path.join(src, f)).convert('RGBA').getchannel('A').getbbox()
+    if not b or b[0] < FACE[0] - 8 or b[1] < FACE[1] - 8 or b[2] > FACE[2] + 8 or b[3] > FACE[3] + 8:
+        raise SystemExit(f'表情 {n}: 顔の範囲 {FACE} からはみ出しています {b}')
+for i in man['items']:
+    a = Image.open(os.path.join(src, i['layers']['idle'])).convert('RGBA').getchannel('A').crop(FACE).point(lambda v: 255 * (v > 60))
+    r = a.histogram()[255] / (a.width * a.height)
+    if r > .01:
+        print(f"注意: {i['id']} は座りポーズの顔に {r:.0%} かかっています(表情が隠れていないか確認)")
+jobs += [(f, 'face-' + n) for n, f in man.get('faces', {}).items()]
 jobs += [(i['layers'][p], f"{p}-{i['id']}") for i in man['items'] for p in POSES]
 with ThreadPoolExecutor(os.cpu_count()) as ex:
     done = dict(zip([n for _, n in jobs], ex.map(convert, jobs)))
 for p in POSES:
     if p in done:
         cat['base'][p] = done[p]
+for n in man.get('faces', {}):
+    cat.setdefault('faces', {})[n] = done['face-' + n]
 have = {i['id']: i for i in cat['items']}
 for i in man['items']:
     new = {**have.get(i['id'], {}), **i, 'layers': {p: done[f"{p}-{i['id']}"] for p in POSES}}

@@ -1,6 +1,6 @@
 {
  "schema": 2,
- "dataVersion": 3,
+ "dataVersion": 4,
  "base": {
   "idle": "bori/idle.82dfd1d5.webp",
   "nap": "bori/nap.20aee93f.webp",
@@ -211,6 +211,33 @@
     "ja": "メリークリスマス！🎄\n今日もお買い物お疲れさま！\nこれからもボリと一緒に​楽しくお買い物しようね🐶❤️",
     "ko": "메리 크리스마스! 🎄\n오늘도 장보느라 고생했어!\n앞으로도 보리랑 즐겁게 장보자 🐶❤️"
    }
+  },
+  {
+   "id": "toast",
+   "name": "食パンボリ",
+   "names": {
+    "ko": "식빵 보리"
+   },
+   "secret": true,
+   "unlock": {
+    "type": "count",
+    "of": "bread",
+    "count": 10
+   },
+   "message": {
+    "ja": "パンを食べたかったのに、パンになっちゃった！",
+    "ko": "빵이 먹고 싶었는데 내가 빵이 됐어!"
+   },
+   "layers": {
+    "idle": "bori/idle-toast.b0bf68ba.webp",
+    "nap": "bori/nap-toast.a14ac303.webp",
+    "jump": "bori/jump-toast.e5b77e9c.webp",
+    "cheer": "bori/cheer-toast.c5913321.webp"
+   },
+   "order": 140
   }
- ]
+ ],
+ "faces": {
+  "please": "bori/face-please.6a317f22.webp"
+ }
 }

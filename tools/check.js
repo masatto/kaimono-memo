@@ -4,7 +4,7 @@ const R=path.join(__dirname,'..'),C=require('../catalog.js'),read=f=>fs.readFile
 const E=[],W=[];let c;
 try{c=JSON.parse(read('wardrobe.json'));E.push(...C.problems(c))}catch(e){E.push('wardrobe.json が読めません: '+e.message)}
 if(!E.length){
- const used=new Set([c.base,...c.items.map(i=>i.layers)].flatMap(Object.values));
+ const used=new Set([c.base,c.faces||{},...c.items.map(i=>i.layers)].flatMap(Object.values));
  for(const f of used){const p=path.join(R,f);if(!fs.existsSync(p)){E.push('画像がありません: '+f);continue}
   const b=fs.readFileSync(p);if(b.toString('latin1',0,4)!=='RIFF'||b.toString('latin1',8,12)!=='WEBP')E.push('WebP画像ではありません: '+f);if(b.length>150e3)W.push(`画像が重めです(${b.length>>10}KB): ${f}`)}
  for(const f of fs.readdirSync(path.join(R,'bori')))if(!used.has('bori/'+f))W.push('使われていない画像: bori/'+f);

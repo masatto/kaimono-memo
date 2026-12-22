@@ -61,7 +61,7 @@ textarea{padding:12px 14px;height:190px;resize:vertical;display:block}
 .red{color:var(--red)}
 .row{align-items:center;gap:4px;min-height:50px}.row span{flex:1;overflow-wrap:anywhere}.row button{width:44px;display:grid;place-items:center}.row button:disabled{opacity:.25}
 dialog ul{margin-bottom:14px}
-@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+@media(prefers-reduced-motion:reduce){*,:before,:after{animation:none!important}.lean{rotate:none!important}}
 #scene{background:var(--top)}#scene .w{display:flex;align-items:center;gap:14px;height:168px}
 /* 吹き出しが何行になっても、帯の高さと下のボタンの位置は変えない */
 #talk{flex:1;align-self:stretch;display:grid;grid-template-rows:1fr auto;gap:8px;justify-items:start;align-items:center;padding:8px 0 12px}
@@ -72,6 +72,10 @@ dialog ul{margin-bottom:14px}
 #pet{flex:none;align-self:end;width:clamp(124px,40vw,172px);margin-right:-10px}
 .pup{position:relative;display:block;margin:auto}.pup img{display:block;width:100%;height:auto}.pup img+img{position:absolute;inset:0}
 .yay .pup{transform-origin:50% 100%;animation:hop .4s ease-out 2}@keyframes hop{30%{transform:scale(1.05,.94)}65%{transform:scale(.97,1.06)}}
+/* 表情に添える動き。首をかしげる・熟睡・大好き */
+.f-tilt>img{clip-path:inset(72% 69% 0 0)}.lean{position:absolute;inset:0;rotate:-5deg;transform-origin:54% 94%;animation:tilt .45s ease-out}.lean img{position:absolute;inset:0}.lean img:first-child{clip-path:polygon(0 0,100% 0,100% 100%,31% 100%,31% 72%,0 72%)}.yay .f-tilt{animation:none}@keyframes tilt{from{rotate:0deg}60%{rotate:-7deg}}
+.f-sleep{transform-origin:50% 100%;animation:sleep 2.6s ease-in-out infinite}.yay .f-sleep{animation:sleep 2.6s ease-in-out infinite}@keyframes sleep{50%{transform:scale(1.02,.975)}}
+.f-sleep:after,.f-love:after{position:absolute;right:9%;top:2%;font-weight:700;line-height:1;animation:puff 1.3s ease-in-out infinite}.f-sleep:after{content:"Zzz";font-size:17px;color:var(--sub)}.f-love:after{content:"♥";font-size:24px;color:#f0705f}@keyframes puff{50%{transform:translateY(-4px) scale(1.1)}}
 #tip>div{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin-top:14px;padding:10px 10px 10px 16px;background:var(--cream);border-radius:16px}#tip p{flex:1 1 170px;margin:0;font-size:15px}#tip .main{width:auto;min-height:44px}#tip .no{padding:0 10px;font-size:15px;color:var(--sub)}
 #undoTrip{margin-top:18px}#empty .line+.line{margin-top:10px}
 #toast img{flex:none;border-radius:12px;margin-left:-8px}

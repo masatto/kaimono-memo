@@ -3,21 +3,23 @@
 let CAT=null,trusted=false,sel=null,fresh=[],calm;
 const rw=()=>Store.state.rewards,outfit=id=>id?.startsWith('gift-')?giftOutfit(id):CAT?.items.find(i=>i.id===id),outName=i=>ko()?i.names.ko:i.name;
 const pic=f=>`<img src="${f}" alt="" width="504" height="510">`;
-// 本体に衣装を同じ枠で重ねる。知らない衣装なら本体だけを出す
-const pup=(pose,o,w,face='')=>CAT?`<span class="pup${face?' f-'+face:''}" style="width:${w>0?w+'px':w}">${pic(CAT.base[pose])}${o?.layers?pic(o.layers[pose]):''}</span>`:'';
+// 本体 → 顔 → 衣装の順に同じ枠で重ねる。知らない衣装や、読めない画像は出さない。顔(表情)は座りポーズ専用
+const pup=(pose,o,w,face='')=>{if(!CAT)return'';const x=pic(CAT.base[pose]),in_=x+(pose==='idle'&&CAT.faces?.[face]?pic(CAT.faces[face]):'')+(o?.layers?pic(o.layers[pose]):'');
+ // 首をかしげるときは、カゴは動かさず体だけを傾ける(同じ絵を、カゴと体に切り分けて重ねる)
+ return`<span class="pup${face?' f-'+face:''}" style="width:${w>0?w+'px':w}">${face==='tilt'?`${x}<span class="lean">${in_}</span>`:in_}</span>`};
 document.addEventListener('error',e=>{if(e.target.matches?.('.pup img+img'))e.target.remove()},true);
 // --- ひとことと動き ---
 // said: いまの反応 {on, line(黙っているときは null), sig}。出すのは1つだけで、次の操作が来たら置き換える(ためない)
 let said=null,idle={},pats=[];
 const HAPPY=['check','last1','all','finish','wear'],IDLES={idleEmpty:'sHi',idleList:'sGo',idleRest:'sForget',idleDone:'sEnd'};
 const SAID='kaimono:said'; // 最後のあいさつ。開き直しても同じものを続けないためだけに使う(消えても困らない)
-const voice=(()=>{let id='';try{id=localStorage.getItem(SAID)||''}catch{}return Voice.talker(LINES,RATES,{last:Object.fromEntries(Voice.HELLO.map(k=>[k,id]))})})();
+const voice=(()=>{let id='';try{id=localStorage.getItem(SAID)||''}catch{}return Voice.talker([...LINES,...Object.entries(IDLES).map(([on,k])=>({id:'base-'+on.toLowerCase(),on,ja:TXT[k][0],ko:TXT[k][1]}))],RATES,{last:Object.fromEntries(Voice.HELLO.map(k=>[k,id]))})})();
 const mood=()=>{const a=Store.state.shopping.items,todo=a.filter(i=>!i.done).length;return{todo,sig:todo+'/'+a.length+'/'+Store.state.shopping.tripId,on:!a.length?'idleEmpty':!todo?'idleDone':todo<a.length?'idleRest':'idleList'}};
 const drawPet=hop=>{const m=mood(),l=ko()?'ko':'ja';if(said&&said.sig!==m.sig)said=null; // リストが変わったら、前の反応はもう合わない
  if(idle.on!==m.on)idle={on:m.on,line:voice.say(m.on)}; // 普段のひとことは、状態が変わったときだけ選び直す
  const line=said?.line||idle.line,text=line?line[l]:t(IDLES[m.on]);if($('say').textContent!==text)$('say').textContent=text;
  let pose=m.on==='idleEmpty'?'nap':'idle',face=line?.face||'';
- if(said){if(HAPPY.includes(said.on)||!face&&!said.on.startsWith('add')){pose=m.todo||said.on.startsWith('hello')?'jump':'cheer';face=''}else pose='idle'}
+ if(said){if(HAPPY.includes(said.on)&&!(said.on==='wear'&&face)||!face&&!said.on.startsWith('add')){pose=m.todo||said.on.startsWith('hello')?'jump':'cheer';face=''}else pose='idle'}
  if(face==='sleep')pose='nap';
  const h=pup(pose,outfit(rw().wear),'100%',face),p=$('pet'),swap=p.dataset.h!==h;if(swap){p.innerHTML=h;p.dataset.h=h}
  if(hop===true||swap)p.classList.remove('yay');if(hop===true){void p.offsetWidth;p.classList.add('yay')}

@@ -12,6 +12,7 @@ const problems=c=>{const E=[],seen=new Set();
  if(c.schema!==2)E.push('schema は 2 にしてください');
  if(!Number.isSafeInteger(c.dataVersion)||c.dataVersion<1)E.push('dataVersion は1以上の整数にしてください');
  pics(c.base,'base',E);
+ if(c.faces!==undefined&&(!obj(c.faces)||!Object.entries(c.faces).every(([k,f])=>/^[a-z]{1,20}$/.test(k)&&typeof f==='string'&&PATH.test(f))))E.push('faces の画像の指定が正しくありません');
  c.items.forEach((i,n)=>{const at=obj(i)&&typeof i.id==='string'?i.id:`${n+1}番目`;if(!obj(i)||!ID.test(i.id)){E.push(`${at}: id は半角の英小文字・数字・ハイフンにしてください`);return}
   if(i.id.startsWith('gift-'))E.push(`${at}: gift- で始まる id はプレゼント用なので使えません`);
   if(seen.has(i.id))E.push(`${at}: id が重複しています`);seen.add(i.id);
@@ -41,5 +42,7 @@ return{POSES,KINDS,problems,unlock,met,today,
  async merge(next,prev,ready){const items=[];const old=new Map((prev?.items||[]).map(i=>[i.id,i]));
   const base=await ready(Object.values(next.base))==='stored'?next.base:prev?.base||next.base;
   for(const i of next.items){const r=await ready(Object.values(i.layers)),o=old.get(i.id);if(r==='stored'||r&&!o)items.push(i);else if(o)items.push(sameArt(i,o)?i:o)}
-  return{...next,base,items}}}})();
+  // 表情は、揃わなければ前のものを使う(なければ普段の顔になる)
+  const faces=next.faces&&await ready(Object.values(next.faces))?next.faces:prev?.faces;
+  return{...next,base,faces,items}}}})();
 if(typeof module!=='undefined')module.exports=Catalog;
