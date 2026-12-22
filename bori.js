@@ -1,0 +1,48 @@
+// ボリ: 表情、着せ替え画面、衣装の定義の読み込みと更新
+let CAT=null,sel=null,fresh=[],calm;
+const rw=()=>Store.state.rewards,outfit=id=>CAT?.items.find(i=>i.id===id),outName=i=>ko()?i.names.ko:i.name;
+const pic=f=>`<img src="${f}" alt="" width="504" height="510">`;
+// 本体に衣装を同じ枠で重ねる。知らない衣装なら本体だけを出す
+const pup=(pose,o,w)=>CAT?`<span class="pup" style="width:${w}px">${pic(CAT.base[pose])}${o?pic(o.layers[pose]):''}</span>`:'';
+document.addEventListener('error',e=>{if(e.target.matches?.('.pup img+img'))e.target.remove()},true);
+// line があるときは少しの間だけ喜ぶ。続けて呼ばれたら最後の1回だけにする
+const drawPet=(line,...v)=>{const a=Store.state.shopping.items,todo=a.some(i=>!i.done);
+ $('say').textContent=line?t(line,...v):t(!a.length?'sHi':!todo?'sEnd':a.some(i=>i.done)?'sForget':'sGo');
+ const h=pup(line?(todo?'jump':'cheer'):a.length?'idle':'nap',outfit(rw().wear),172),p=$('pet');if(p.dataset.h!==h){p.innerHTML=h;p.dataset.h=h}
+ p.classList.remove('yay');if(line){void p.offsetWidth;p.classList.add('yay')}
+ clearTimeout(calm);if(line)calm=setTimeout(drawPet,2600);$('dot').hidden=!rw().unseen.length};
+const pat=()=>{Store.update(d=>{d.rewards.counts.pats=(d.rewards.counts.pats||0)+1});drawPet('sPat'+(1+Math.floor(Math.random()*3)))};
+
+const LOCK='M7 11V8a5 5 0 0 1 10 0v3M5 11h14v9H5z',PAW='<svg viewBox="0 0 40 40"><ellipse cx="20" cy="27" rx="10" ry="8"/><ellipse cx="7" cy="18" rx="4" ry="5"/><ellipse cx="15" cy="10" rx="4" ry="5.5"/><ellipse cx="25" cy="10" rx="4" ry="5.5"/><ellipse cx="33" cy="18" rx="4" ry="5"/></svg>';
+const drawWear=()=>{if(!CAT)return;const r=rw(),n=r.stamps,o=outfit(sel),mine=!o||Object.hasOwn(r.owned,sel),list=Catalog.visible(CAT,r.owned),yay=fresh.length&&fresh.includes(sel);
+ $('wearT').textContent=yay?(fresh.length>1?t('gotN',fresh.length):t('got',outName(o))):t('mWear');
+ $('wearP').innerHTML=pup(yay?'cheer':'idle',o,150);$('wearP').className=yay?'yay':'';
+ const msg=o?.message?.[ko()?'ko':'ja'];$('wearS').replaceChildren(...(o?mine?[outName(o)+(msg?'\n'+msg:'')]:[el('span',{className:'tag',textContent:t('trying')}),t('need',Catalog.stampsFor(o))]:[t('plain')]));
+ $('wearGo').hidden=!o||!mine||r.wear===sel;
+ $('wardrobe').replaceChildren(...[null,...list].map(i=>{const id=i?i.id:'',own=!i||Object.hasOwn(r.owned,id),b=el('button',{className:own?'':'lock'+(sel===id?' try':'')});b.dataset.o=id;
+  b.innerHTML=pup('idle',i,92);b.append(i?outName(i):t('plain'));b.setAttribute('aria-pressed',own&&(outfit(r.wear)?r.wear:'')===id);
+  if(!own){const c=Catalog.stampsFor(i);b.append(el('small',{},icon(LOCK,14),String(c)));b.setAttribute('aria-label',t('locked',outName(i),c))}
+  if(fresh.includes(id))b.append(el('span',{className:'new',textContent:t('isNew')}));
+  b.onclick=()=>{if(own&&!act(d=>{d.rewards.wear=id},{again:()=>b.onclick()}))return;sel=id;drawWear();$('wardrobe').querySelector(`[data-o="${id}"]`).focus({preventScroll:true})};return b}));
+ $('wearN').textContent=t('have',list.filter(i=>Object.hasOwn(r.owned,i.id)).length,list.length);
+ const on=n?(n-1)%10+1:0;$('card').innerHTML=[...Array(10)].map((_,i)=>`<i class="${i<on?'on':''}">${PAW}</i>`).join('');$('card').setAttribute('aria-label',t('count',n));$('stampN').textContent=t('count',n);
+ const nx=list.filter(i=>!Object.hasOwn(r.owned,i.id)).sort((a,b)=>Catalog.stampsFor(a)-Catalog.stampsFor(b))[0];$('next').textContent=nx?t('next',Math.max(1,Catalog.stampsFor(nx)-n),outName(nx)):t('full')};
+const openWear=()=>{if(!CAT)return;fresh=rw().unseen.filter(outfit);sel=fresh[0]??(outfit(rw().wear)?rw().wear:'');drawWear();if(!$('wear').open)$('wear').showModal();$('wear').scrollTop=0};
+
+// 条件を満たした衣装を受け取る(買い物完了以外: 起動時、日付、定義の更新)
+const claim=quiet=>{if(!CAT)return;const a=Catalog.earned(CAT,rw().stamps,Date.now());if(a.some(([id])=>!Object.hasOwn(rw().owned,id)))Store.update(d=>Store.award(d,a,quiet))};
+
+// --- 定義の読み込み。画像まで揃った状態を KEEP に控え、次からはそれをすぐ使う ---
+const KEEP='kaimono-wardrobe',IMGS='kaimono-img';
+const open=async n=>{try{return await caches.open(n)}catch{return null}};
+const get=async(u,o)=>{const r=await fetch(u,{signal:AbortSignal.timeout?.(10000),...o});if(!r.ok)throw new Error(u+' '+r.status);return r};
+const valid=async r=>{const c=await r.json(),e=Catalog.problems(c);if(e.length)throw new Error(e.join('\n'));return c};
+const ready=async urls=>{const c=await open(IMGS);try{await Promise.all(urls.map(async u=>{if(c&&await c.match(u))return;const r=await get(u);if(!/^image\//.test(r.headers.get('content-type')||''))throw new Error(u);if(c)await c.put(u,r).catch(()=>{})}));return true}catch{return false}};
+let busy=null;
+const loadCatalog=async quiet=>{const k=await open(KEEP);try{const r=await k?.match('applied');if(r)CAT=await valid(r)}catch{}
+ if(!CAT)try{CAT=await valid(await get('wardrobe.json'))}catch{}
+ claim(quiet);render()};
+const refresh=()=>busy??=(async()=>{try{const next=await valid(await get('wardrobe.json?fresh='+Date.now(),{cache:'no-store'}));
+  if(CAT&&next.dataVersion<CAT.dataVersion)return;const m=await Catalog.merge(next,CAT,ready),s=JSON.stringify(m);
+  await(await open(KEEP))?.put('applied',new Response(s,{headers:{'content-type':'application/json'}})).catch(()=>{});
+  if(s!==JSON.stringify(CAT)){CAT=m;claim();render();if($('wear').open)drawWear()}}catch(e){console.warn('衣装の更新を見送り:',e.message)}finally{busy=null}})();

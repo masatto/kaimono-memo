@@ -1,11 +1,27 @@
-// すぐ開けるように保存済みの画面を先に出し、裏で最新版を取りに行く
-const C='kaimono-v2',F=['./','index.html','manifest.webmanifest','icon-180.png','icon-512.png'];
-for(const p of['idle','nap','jump','cheer'])for(const h of['','-flower','-bandana','-chef','-straw','-glasses','-beret','-scarf','-berry','-bunny','-wizard','-hanbok','-king'])F.push(`bori/${p}${h}.webp`);
-self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(F)).then(()=>self.skipWaiting())));
-self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('kaimono-')&&x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
+// アプリ本体は版ごとにまとめて保存し、保存済みからすぐ起動する。新しい版は裏で揃え、「更新」を押すまで待つ。
+// 衣装の定義と画像は別に扱うので、衣装だけの追加でアプリの更新は起きない。
+const VERSION='d93720bb09',APP='kaimono-app-'+VERSION,IMG='kaimono-img';
+const CORE=['./','index.html','data.js','store.js','catalog.js','app.js','bori.js','wardrobe.json','manifest.webmanifest','icon-180.png','icon-512.png'];
+const url=f=>new URL(f,self.registration.scope).href;
+self.addEventListener('install',e=>e.waitUntil((async()=>{
+  const c=await caches.open(APP);await c.addAll(CORE.map(f=>new Request(url(f),{cache:'reload'})));
+  const {base}=await(await c.match(url('wardrobe.json'))).json(),i=await caches.open(IMG);
+  for(const f of Object.values(base))if(!await i.match(url(f)))await i.add(url(f));
+})()));
+self.addEventListener('message',e=>{if(e.data==='update')self.skipWaiting()});
+// 消すのはこのアプリの古い保存分だけ
+self.addEventListener('activate',e=>e.waitUntil((async()=>{
+  for(const k of await caches.keys())if(/^kaimono-(app-|v\d)/.test(k)&&k!==APP)await caches.delete(k);
+  await self.clients.claim();
+})()));
 self.addEventListener('fetch',e=>{
-  if(e.request.method!=='GET'||new URL(e.request.url).origin!==location.origin)return;
-  const net=fetch(e.request).then(async r=>{if(r.ok)await(await caches.open(C)).put(e.request,r.clone());return r});
-  e.waitUntil(net.catch(()=>{}));
-  e.respondWith(caches.match(e.request).then(r=>r||net));
+  const r=e.request,u=new URL(r.url);
+  if(r.method!=='GET'||!r.url.startsWith(self.registration.scope)||u.searchParams.has('fresh'))return;
+  e.respondWith((async()=>{
+    const hit=r.mode==='navigate'?await(await caches.open(APP)).match(url('index.html')):await(await caches.open(APP)).match(r)||await(await caches.open(IMG)).match(r);
+    if(hit)return hit;
+    const res=await fetch(r);
+    if(res.ok&&u.pathname.includes('/bori/'))await(await caches.open(IMG)).put(r,res.clone()).catch(()=>{});
+    return res;
+  })());
 });

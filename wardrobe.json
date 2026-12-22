@@ -1,0 +1,192 @@
+{
+ "schema": 2,
+ "dataVersion": 1,
+ "base": {
+  "idle": "bori/idle.82dfd1d5.webp",
+  "nap": "bori/nap.20aee93f.webp",
+  "jump": "bori/jump.6618295d.webp",
+  "cheer": "bori/cheer.0ba8fcb2.webp"
+ },
+ "items": [
+  {
+   "id": "flower",
+   "name": "花かざり",
+   "stamps": 1,
+   "layers": {
+    "idle": "bori/idle-flower.2d9f8228.webp",
+    "nap": "bori/nap-flower.1d7feec1.webp",
+    "jump": "bori/jump-flower.4c2deea9.webp",
+    "cheer": "bori/cheer-flower.2d9f8228.webp"
+   },
+   "names": {
+    "ko": "꽃 장식"
+   },
+   "order": 10
+  },
+  {
+   "id": "bandana",
+   "name": "バンダナ",
+   "stamps": 3,
+   "layers": {
+    "idle": "bori/idle-bandana.a91581a5.webp",
+    "nap": "bori/nap-bandana.0e5e2a5c.webp",
+    "jump": "bori/jump-bandana.eaa76914.webp",
+    "cheer": "bori/cheer-bandana.7b0aba09.webp"
+   },
+   "names": {
+    "ko": "반다나"
+   },
+   "order": 20
+  },
+  {
+   "id": "chef",
+   "name": "コックさん",
+   "stamps": 5,
+   "layers": {
+    "idle": "bori/idle-chef.d527d9f7.webp",
+    "nap": "bori/nap-chef.7c07ac6e.webp",
+    "jump": "bori/jump-chef.e765c64b.webp",
+    "cheer": "bori/cheer-chef.e86380b1.webp"
+   },
+   "names": {
+    "ko": "요리사"
+   },
+   "order": 30
+  },
+  {
+   "id": "straw",
+   "name": "麦わら帽子",
+   "stamps": 8,
+   "layers": {
+    "idle": "bori/idle-straw.e28e9cc7.webp",
+    "nap": "bori/nap-straw.285e83a8.webp",
+    "jump": "bori/jump-straw.b1e8b525.webp",
+    "cheer": "bori/cheer-straw.e28e9cc7.webp"
+   },
+   "names": {
+    "ko": "밀짚모자"
+   },
+   "order": 40
+  },
+  {
+   "id": "glasses",
+   "name": "めがね",
+   "stamps": 11,
+   "layers": {
+    "idle": "bori/idle-glasses.78d914b5.webp",
+    "nap": "bori/nap-glasses.b9b231c7.webp",
+    "jump": "bori/jump-glasses.f18d9b7c.webp",
+    "cheer": "bori/cheer-glasses.90f7bbaf.webp"
+   },
+   "names": {
+    "ko": "안경"
+   },
+   "order": 50
+  },
+  {
+   "id": "beret",
+   "name": "ベレー帽",
+   "stamps": 14,
+   "layers": {
+    "idle": "bori/idle-beret.c05f8111.webp",
+    "nap": "bori/nap-beret.be32b473.webp",
+    "jump": "bori/jump-beret.d99f1d20.webp",
+    "cheer": "bori/cheer-beret.52bc1038.webp"
+   },
+   "names": {
+    "ko": "베레모"
+   },
+   "order": 60
+  },
+  {
+   "id": "scarf",
+   "name": "マフラー",
+   "stamps": 18,
+   "layers": {
+    "idle": "bori/idle-scarf.5006321c.webp",
+    "nap": "bori/nap-scarf.e0ca6bd8.webp",
+    "jump": "bori/jump-scarf.bfc1a50a.webp",
+    "cheer": "bori/cheer-scarf.0a66db45.webp"
+   },
+   "names": {
+    "ko": "목도리"
+   },
+   "order": 70
+  },
+  {
+   "id": "berry",
+   "name": "いちご",
+   "stamps": 22,
+   "layers": {
+    "idle": "bori/idle-berry.bb6fc1db.webp",
+    "nap": "bori/nap-berry.9a196fb7.webp",
+    "jump": "bori/jump-berry.6835d3b4.webp",
+    "cheer": "bori/cheer-berry.bb6fc1db.webp"
+   },
+   "names": {
+    "ko": "딸기"
+   },
+   "order": 80
+  },
+  {
+   "id": "bunny",
+   "name": "うさぎ",
+   "stamps": 26,
+   "layers": {
+    "idle": "bori/idle-bunny.ca6de51a.webp",
+    "nap": "bori/nap-bunny.4b6730a6.webp",
+    "jump": "bori/jump-bunny.e056b3f0.webp",
+    "cheer": "bori/cheer-bunny.cb83f2bd.webp"
+   },
+   "names": {
+    "ko": "토끼"
+   },
+   "order": 90
+  },
+  {
+   "id": "wizard",
+   "name": "まほうつかい",
+   "stamps": 30,
+   "layers": {
+    "idle": "bori/idle-wizard.1fb6962e.webp",
+    "nap": "bori/nap-wizard.7e1fe98e.webp",
+    "jump": "bori/jump-wizard.3f12cff0.webp",
+    "cheer": "bori/cheer-wizard.8209668f.webp"
+   },
+   "names": {
+    "ko": "마법사"
+   },
+   "order": 100
+  },
+  {
+   "id": "hanbok",
+   "name": "韓服",
+   "stamps": 35,
+   "layers": {
+    "idle": "bori/idle-hanbok.b5f6b6a4.webp",
+    "nap": "bori/nap-hanbok.4789cd27.webp",
+    "jump": "bori/jump-hanbok.901a170f.webp",
+    "cheer": "bori/cheer-hanbok.1f9f9fbe.webp"
+   },
+   "names": {
+    "ko": "한복"
+   },
+   "order": 110
+  },
+  {
+   "id": "king",
+   "name": "王さま",
+   "stamps": 40,
+   "layers": {
+    "idle": "bori/idle-king.7d3a59be.webp",
+    "nap": "bori/nap-king.2f032f93.webp",
+    "jump": "bori/jump-king.d1acd008.webp",
+    "cheer": "bori/cheer-king.c42f03ba.webp"
+   },
+   "names": {
+    "ko": "임금님"
+   },
+   "order": 120
+  }
+ ]
+}

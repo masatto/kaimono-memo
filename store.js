@@ -1,0 +1,85 @@
+// 保存データの読み書き。画面には触れない(tests/unit.js から単体で確認できる)。
+// すべてを KEY ひとつにまとめ、1回の書き込みで保存する。
+const Store=(()=>{
+const KEY='kaimono:data',OLD='kaimono-v1',PREV='kaimono:before',BROKEN='kaimono:broken',V=2,MAX_HIST=300;
+const ID=/^[a-z0-9][a-z0-9-]{0,39}$/;
+const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const obj=x=>!!x&&typeof x==='object'&&!Array.isArray(x);
+const count=x=>Number.isSafeInteger(x)&&x>=0;
+const fail=code=>{throw Object.assign(new Error(code),{code})};
+const blank=()=>({v:V,rev:0,settings:{lang:'',backupStamps:0,backupAt:''},
+ shopping:{tripId:newId(),items:[],hist:[],cats:{},order:[]},
+ rewards:{stamps:0,wear:'',unseen:[],owned:{},gifts:{},counts:{pats:0}},lastTrip:null});
+
+// 形を確かめる。知らない衣装IDや追加項目は消さずに残す。
+const items=a=>{if(!Array.isArray(a)||a.length>2000)fail('bad');return a.map(i=>{if(!obj(i)||typeof i.name!=='string'||!i.name.trim())fail('bad');
+ return{...i,id:typeof i.id==='string'&&i.id?i.id:newId(),name:i.name.slice(0,200),qty:typeof i.qty==='string'?i.qty.slice(0,40):'',done:i.done===true}})};
+const check=o=>{
+ if(!obj(o)||!count(o.v))fail('bad');if(o.v>V)fail('newer');
+ const b=blank(),s=o.shopping,r=o.rewards;if(o.v!==V||!obj(s)||!obj(r)||!count(r.stamps)||!obj(r.owned))fail('bad');
+ if(!Array.isArray(s.hist))fail('bad');
+ const hist=s.hist.map(h=>{if(!obj(h)||typeof h.name!=='string')fail('bad');return{...h,n:count(h.n)?h.n:0}});
+ const owned=Object.fromEntries(Object.entries(r.owned).filter(([k,x])=>ID.test(k)&&obj(x)));
+ const l=o.lastTrip;
+ return{...o,rev:count(o.rev)?o.rev:0,settings:{...b.settings,...(obj(o.settings)?o.settings:{})},
+  shopping:{...b.shopping,...s,tripId:typeof s.tripId==='string'&&s.tripId?s.tripId:newId(),items:items(s.items),hist,
+   cats:obj(s.cats)?Object.fromEntries(Object.entries(s.cats).filter(([,c])=>typeof c==='string')):{},order:Array.isArray(s.order)?s.order.filter(x=>typeof x==='string'):[]},
+  rewards:{...b.rewards,...r,owned,wear:typeof r.wear==='string'&&(!r.wear||ID.test(r.wear))?r.wear:'',
+   unseen:Array.isArray(r.unseen)?[...new Set(r.unseen)].filter(x=>Object.hasOwn(owned,x)):[],gifts:obj(r.gifts)?r.gifts:{},counts:{...b.rewards.counts,...(obj(r.counts)?r.counts:{})}},
+  lastTrip:obj(l)&&typeof l.id==='string'?{id:l.id,undoable:l.undoable===true&&r.stamps>0,items:l.undoable===true?items(l.items):[]}:null}};
+// 以前の形(kaimono-v1)から変換する。元のデータには触れない。
+const fromOld=o=>{if(!obj(o)||!Array.isArray(o.items))fail('bad');const b=blank();
+ return check({...b,settings:{...b.settings,lang:o.lang==='ko'?'ko':'ja'},
+  shopping:{...b.shopping,items:o.items,hist:Array.isArray(o.hist)?o.hist:[],cats:o.cats,order:o.order},
+  rewards:{...b.rewards,stamps:count(o.stamps)?o.stamps:0,wear:o.wear}})};
+
+let box=null,state=blank(),locked=false,memory=false;
+const parse=raw=>{let o;try{o=JSON.parse(raw)}catch{fail('bad')}return check(o)};
+// 書き込みに成功したときだけ画面側の状態を差し替える
+const write=next=>{if(!memory)box.setItem(KEY,JSON.stringify(next));state=next};
+const latest=()=>{if(memory)return state;let raw;try{raw=box.getItem(KEY)}catch{return state}if(raw===null)return state;
+ try{return parse(raw)}catch(e){if(e.code==='newer')throw e;return state}};
+
+const api={
+ get state(){return state},get memory(){return memory},get locked(){return locked},KEY,V,newId,
+ // 戻り値: new(初めて) / ok / migrated / broken / newer
+ init(storage){box=storage;locked=false;memory=false;state=blank();let raw,old;
+  try{raw=box.getItem(KEY);old=box.getItem(OLD)}catch{memory=true;return'new'}
+  if(raw!==null){try{state=parse(raw);return'ok'}catch(e){locked=true;
+   if(e.code==='newer')return'newer';try{box.setItem(BROKEN,raw)}catch{}return'broken'}}
+  if(old===null)return'new';
+  let next;try{next=fromOld(JSON.parse(old))}catch{locked=true;return'broken'}
+  try{write(next)}catch{state=next}return'migrated'},
+ // 最新の保存内容を読み直してから fn で変更し、まとめて書く。fn が false を返したら何もしない。
+ update(fn){if(locked)return{ok:false};let next,value;
+  try{next=structuredClone(latest());value=fn(next)}catch(e){if(e.code)return{ok:false};throw e}
+  if(value===false)return{ok:true,value};next.rev++;
+  const h=next.shopping.hist;while(h.length>MAX_HIST){let m=0;for(let i=1;i<h.length-1;i++)if(h[i].n<h[m].n)m=i;h.splice(m,1)}
+  try{write(next)}catch{return{ok:false}}return{ok:true,value}},
+ reload(){try{state=latest()}catch{}return state},
+ // 壊れたデータは BROKEN に控えてあるので、はじめから使ってもよい
+ startOver(){locked=false;state=blank();try{write(state);return true}catch{locked=true;return false}},
+
+ // --- 買い物の完了と取消 ---
+ touch(d){if(d.lastTrip)d.lastTrip={id:d.lastTrip.id,undoable:false,items:[]}},
+ finish(d,tripId){const s=d.shopping;if(s.tripId!==tripId||!s.items.some(i=>i.done))return false;
+  d.lastTrip={id:tripId,undoable:true,items:s.items};s.items=s.items.filter(i=>!i.done);s.tripId=newId();d.rewards.stamps++;return true},
+ undoFinish(d,tripId){const l=d.lastTrip;if(!l||!l.undoable||l.id!==tripId)return false;
+  d.shopping.items=l.items;d.shopping.tripId=l.id;d.rewards.stamps=Math.max(0,d.rewards.stamps-1);d.lastTrip=null;return true},
+ // 衣装は1着につき1回だけ。戻り値は今回増えたID
+ award(d,ids,quiet){const r=d.rewards,got=ids.filter(([id])=>!Object.hasOwn(r.owned,id));if(!got.length)return false;
+  for(const[id,by]of got){r.owned[id]={at:new Date().toISOString(),by};if(!quiet)r.unseen.push(id)}return got.map(g=>g[0])},
+
+ // --- バックアップ ---
+ exportText(app){return JSON.stringify({app:'kaimono',type:'backup',appVersion:app,at:new Date().toISOString(),data:state})},
+ // 検査だけ行い、保存内容は変えない
+ readBackup(text){const a=text.indexOf('{'),b=text.lastIndexOf('}');let o;try{o=JSON.parse(text.slice(a,b+1))}catch{fail('bad')}
+  if(!obj(o))fail('bad');if(o.app==='kaimono'){if(o.type!=='backup'||!obj(o.data))fail('bad');return{at:typeof o.at==='string'?o.at:'',data:check(o.data)}}
+  if(!('v'in o)&&Array.isArray(o.items))return{at:'',data:fromOld(o)};fail('bad')},
+ // 今のデータを PREV に控えてから差し替える。途中で失敗しても今のデータは残る。
+ restore(data){try{if(!memory){const raw=box.getItem(KEY);if(raw!==null&&!locked)box.setItem(PREV,raw)}
+  write(check({...structuredClone(data),rev:Math.max(state.rev,data.rev)+1}));locked=false;return true}catch{return false}},
+ previous(){try{const raw=box.getItem(PREV);return raw===null?null:parse(raw)}catch{return null}},
+};
+return api})();
+if(typeof module!=='undefined')module.exports=Store;

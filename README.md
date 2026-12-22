@@ -1,1 +1,48 @@
-# kaimono-memo
+# かいものメモ / 장보기 메모
+
+スマートフォン向けの買い物リスト。日本語と韓国語に対応し、オフラインでも使えます。
+サーバーは使わず、データは使っている端末の中だけに保存されます。GitHub Pages(無料)で動きます。
+
+## ファイル
+
+| ファイル | 役割 |
+|---|---|
+| `index.html` | 画面と見た目 |
+| `app.js` | 買い物リスト、完了と取消、バックアップ、更新 |
+| `bori.js` | ボリと着せ替え |
+| `store.js` | 保存データの読み書き |
+| `catalog.js` | 衣装の定義の検査と解放条件 |
+| `data.js` | 売り場の辞書、日本語・韓国語の文言 |
+| `wardrobe.json` / `bori/` | 衣装の定義と画像 |
+| `sw.js` | オフライン動作とアプリの更新 |
+
+## 衣装を追加する
+
+コードの変更は要りません。
+
+1. フォルダに `manifest.json` と画像(1024×1024の透過PNG、4ポーズ分)を置く
+   ```json
+   {"items":[{"id":"sample","name":"サンプル","names":{"ko":"샘플"},"stamps":50,
+     "layers":{"idle":"idle.png","nap":"nap.png","jump":"jump.png","cheer":"cheer.png"}}]}
+   ```
+2. `python3 tools/import_outfits.py <フォルダ>`(要 Pillow)
+3. `node tools/check.js --fix` で「問題ありません」と出たら公開する
+
+期間中に開いた人へ贈る衣装は、`stamps` の代わりに次のように書きます(日付は日本・韓国時間)。
+
+```json
+"secret": true,
+"unlock": {"type": "date", "from": "2030-01-01", "to": "2030-01-07"},
+"message": {"ja": "あけましておめでとう!", "ko": "새해 복 많이 받아요!"}
+```
+
+- `id` は一度公開したら変えない、使い回さない。やめるときは `"enabled": false` にする
+- このリポジトリは公開されているので、`secret` は画面に出ないだけで、ファイルを見れば分かる
+
+## 公開前の確認
+
+```
+node tools/check.js --fix
+node tests/unit.js
+node tests/e2e.js      # 要 Playwright
+```
