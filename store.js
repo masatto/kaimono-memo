@@ -1,13 +1,13 @@
 // 保存データの読み書き。画面には触れない(tests/unit.js から単体で確認できる)。
 // すべてを KEY ひとつにまとめ、1回の書き込みで保存する。
 const Store=(()=>{
-const KEY='kaimono:data',OLD='kaimono-v1',PREV='kaimono:before',BROKEN='kaimono:broken',V=2,MAX_HIST=300;
+const KEY='kaimono:data',OLD='kaimono-v1',PREV='kaimono:before',BROKEN='kaimono:broken',V=3,MAX_HIST=300;
 const ID=/^[a-z0-9][a-z0-9-]{0,39}$/;
 const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const obj=x=>!!x&&typeof x==='object'&&!Array.isArray(x);
 const count=x=>Number.isSafeInteger(x)&&x>=0;
 const fail=code=>{throw Object.assign(new Error(code),{code})};
-const blank=()=>({v:V,rev:0,settings:{lang:'',backupStamps:0,backupAt:''},
+const blank=()=>({v:2,rev:0,settings:{lang:'',backupStamps:0,backupAt:''},
  shopping:{tripId:newId(),items:[],hist:[],cats:{},order:[]},
  rewards:{stamps:0,wear:'',unseen:[],owned:{},gifts:{},counts:{pats:0}},lastTrip:null});
 
@@ -16,17 +16,19 @@ const items=a=>{if(!Array.isArray(a)||a.length>2000)fail('bad');return a.map(i=>
  return{...i,id:typeof i.id==='string'&&i.id?i.id:newId(),name:i.name.slice(0,200),qty:typeof i.qty==='string'?i.qty.slice(0,40):'',done:i.done===true}})};
 const check=o=>{
  if(!obj(o)||!count(o.v))fail('bad');if(o.v>V)fail('newer');
- const b=blank(),s=o.shopping,r=o.rewards;if(o.v!==V||!obj(s)||!obj(r)||!count(r.stamps)||!obj(r.owned))fail('bad');
+ const b=blank(),s=o.shopping,r=o.rewards;if(![2,3].includes(o.v)||!obj(s)||!obj(r)||!count(r.stamps)||!obj(r.owned))fail('bad');
  if(!Array.isArray(s.hist))fail('bad');
  const hist=s.hist.map(h=>{if(!obj(h)||typeof h.name!=='string')fail('bad');return{...h,n:count(h.n)?h.n:0}});
  const owned=Object.fromEntries(Object.entries(r.owned).filter(([k,x])=>ID.test(k)&&obj(x)));
  const l=o.lastTrip;
+ // 在庫方式は v3。旧版がチェック済み商品を削除してしまわないよう、切替時だけ版を上げる。
+ const stock=o.v===3&&s.stock===true,checkedItems=a=>items(a).map(i=>{if(stock)i.pending=i.done&&i.pending===true;else delete i.pending;return i});
  return{...o,rev:count(o.rev)?o.rev:0,settings:{...b.settings,...(obj(o.settings)?o.settings:{})},
-  shopping:{...b.shopping,...s,tripId:typeof s.tripId==='string'&&s.tripId?s.tripId:newId(),items:items(s.items),hist,
+  shopping:{...b.shopping,...s,...(o.v===3||Object.hasOwn(s,'stock')?{stock}:{}),tripId:typeof s.tripId==='string'&&s.tripId?s.tripId:newId(),items:checkedItems(s.items),hist,
    cats:obj(s.cats)?Object.fromEntries(Object.entries(s.cats).filter(([,c])=>typeof c==='string')):{},order:Array.isArray(s.order)?s.order.filter(x=>typeof x==='string'):[]},
   rewards:{...b.rewards,...r,owned,wear:typeof r.wear==='string'&&(!r.wear||ID.test(r.wear))?r.wear:'',
    unseen:Array.isArray(r.unseen)?[...new Set(r.unseen)].filter(x=>Object.hasOwn(owned,x)):[],gifts:obj(r.gifts)?r.gifts:{},counts:{...b.rewards.counts,...(obj(r.counts)?r.counts:{})}},
-  lastTrip:obj(l)&&typeof l.id==='string'?{id:l.id,undoable:l.undoable===true&&r.stamps>0,items:l.undoable===true?items(l.items):[],...(l.undoable===true&&obj(l.tally)?{tally:tallyOf(l.tally)}:{})}:null}};
+  lastTrip:obj(l)&&typeof l.id==='string'?{id:l.id,undoable:l.undoable===true&&r.stamps>0,items:l.undoable===true?checkedItems(l.items):[],...(l.undoable===true&&obj(l.tally)?{tally:tallyOf(l.tally)}:{})}:null}};
 // 直前の完了で足した数。取消のときに同じだけ引く
 const tallyOf=x=>obj(x)?Object.fromEntries(Object.entries(x).filter(([k,n])=>/^[a-z]{1,20}$/.test(k)&&count(n))):{};
 // 以前の形(kaimono-v1)から変換する。元のデータには触れない。
@@ -68,11 +70,16 @@ const api={
  startOver(){if(!locked)try{box.setItem(PREV,JSON.stringify(state))}catch{}locked=false;state=blank();try{write(state);return true}catch{locked=true;return false}},
 
  // --- 買い物の完了と取消 ---
+ // 登録済みの品名・数量・売り場・履歴には触れない。通常方式からのチェックは在庫状態に引き継ぎ、購入として再計上しない。
+ setStock(d,on){const s=d.shopping;if((s.stock===true)===on)return false;d.v=3;s.stock=on;
+  for(const i of s.items){if(on)i.pending=false;else{i.done=i.done&&i.pending===true;delete i.pending}}
+  s.tripId=newId();this.touch(d);return true},
  touch(d){if(d.lastTrip)d.lastTrip={id:d.lastTrip.id,undoable:false,items:[]}},
  // tally(買った商品)は {items:3,veg:1} のような行数を返す。数えるのはここだけで、チェックの付け外しでは数えない
- finish(d,tripId,tally){const s=d.shopping;if(s.tripId!==tripId||!s.items.some(i=>i.done))return false;
-  const n=tally?tallyOf(tally(s.items.filter(i=>i.done))):{},c=d.rewards.counts;for(const k in n)c[k]=(count(c[k])?c[k]:0)+n[k];
-  d.lastTrip={id:tripId,undoable:true,items:s.items,tally:n};s.items=s.items.filter(i=>!i.done);s.tripId=newId();d.rewards.stamps++;return true},
+ finish(d,tripId,tally){const s=d.shopping,stock=s.stock===true,bought=s.items.filter(i=>i.done&&(!stock||i.pending===true));if(s.tripId!==tripId||!bought.length)return false;
+  const n=tally?tallyOf(tally(bought)):{},c=d.rewards.counts;for(const k in n)c[k]=(count(c[k])?c[k]:0)+n[k];
+  d.lastTrip={id:tripId,undoable:true,items:structuredClone(s.items),tally:n};
+  s.items=stock?s.items.map(i=>({...i,pending:false})):s.items.filter(i=>!i.done);s.tripId=newId();d.rewards.stamps++;return true},
  undoFinish(d,tripId){const l=d.lastTrip;if(!l||!l.undoable||l.id!==tripId)return false;
   d.shopping.items=l.items;d.shopping.tripId=l.id;d.rewards.stamps=Math.max(0,d.rewards.stamps-1);
   const c=d.rewards.counts;for(const[k,n]of Object.entries(tallyOf(l.tally)))c[k]=Math.max(0,(count(c[k])?c[k]:0)-n);d.lastTrip=null;return true},

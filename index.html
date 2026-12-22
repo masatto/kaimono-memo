@@ -150,6 +150,49 @@ dialog ul{margin-bottom:14px}
  #menu .shop button:first-child{background:#def1e5}
  #menu .puppy{background:#fff0dd}
 }
+
+/* 常設リスト（通常方式には影響しない） */
+#stockTools,#stockSummary,#stockEmpty{display:none}
+.stock #scene .w{height:132px}.stock #pet{width:clamp(112px,34vw,140px)}.stock #say{font-size:15px}
+.stock #stockTools:not([hidden]){display:block;margin:7px 0 12px}
+#stockTabs{display:flex;gap:4px;padding:4px;border-radius:16px;background:var(--line)}
+#stockTabs button{flex:1;font-weight:700;font-size:15px;border-radius:12px;min-height:46px;color:var(--sub)}
+#stockTabs button[aria-pressed=true]{background:var(--field);color:light-dark(#205f49,#b9eccb);box-shadow:0 1px 4px #0001}
+#stockIntro{font-size:13px;color:var(--sub);margin:8px 0}
+#stockSearchBar{display:flex;gap:8px}
+#stockSearch{flex:1;width:100%;min-height:46px;border:1px solid var(--line);border-radius:13px;background:var(--field);font-size:16px;padding:0 12px}
+#stockFold{font-size:13px;padding:0 9px;border-radius:13px;background:var(--line);white-space:nowrap}
+.stock #stockEmpty:not([hidden]){display:block;text-align:center;padding:22px 0;background:var(--top);border-radius:16px;margin:10px 0;color:var(--ink)}
+.stock #list section{border:1px solid var(--line);border-radius:16px;margin:10px 0;overflow:hidden}
+.stock #list h2{margin:0}
+.stock #list h2 button{display:flex;align-items:center;gap:9px;text-align:left;width:100%;font-size:15px;font-weight:700;padding:9px 12px;min-height:48px}
+.stock #list h2 small{margin-left:auto;color:var(--sub);font-size:12px;font-weight:500;white-space:nowrap}
+.stock #list h2 svg{width:14px;height:14px}
+.stock #list .collapsed ul{display:none}
+.stock #list li{padding-inline:10px;border-top:1px solid var(--line);border-bottom:0}
+.stock #list .tick{gap:9px;font-size:16px;min-height:54px}
+.stock #list .tick span{flex:1}
+.stock #list .tick small{font-size:11px;white-space:nowrap;border-radius:99px;padding:4px 7px;background:var(--cream);color:var(--sub)}
+.stock #list .done .tick span{text-decoration:none;color:var(--ink)}
+.stock #list .done .tick small{color:light-dark(#20674c,#b9eccb);background:var(--top)}
+.stock #list .done .box{background:#247450;border-color:#247450;color:#fff}
+.stock #list .edit{width:40px}
+.stock #list .picked{margin-inline:0}
+.stock.picking #list .tick small{display:none}
+.stock.picking .done:not(.picked) .box{background:none;border-color:var(--sub);color:var(--ink)}
+.stock.picking .done:not(.picked) .box svg{visibility:hidden}
+.stock.picking #stockTools,.stock.picking #stockEmpty{display:none}
+.stock main{padding-bottom:calc(140px + env(safe-area-inset-bottom,0px))}
+.stock #cart{position:fixed;z-index:2;left:0;right:0;bottom:0;margin:auto;padding:8px max(16px,env(safe-area-inset-right,0px)) calc(8px + env(safe-area-inset-bottom,0px));max-width:620px;background:var(--bg);border-top:1px solid var(--line);box-shadow:0 -2px 12px #0001}
+.stock #cart h2,.stock #done{display:none}
+.stock #stockSummary{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:12px;color:var(--sub);margin-bottom:5px}
+.stock #stockSummary b{color:light-dark(#20674c,#b9eccb)}
+.stock #finish{margin:0}
+.stock #finish:disabled{opacity:.45}
+.stock #toast{bottom:calc(100px + env(safe-area-inset-bottom,0px))}
+.stock dialog #toast{bottom:calc(18px + env(safe-area-inset-bottom,0px))}
+.stock.picking #toast{bottom:calc(90px + env(safe-area-inset-bottom,0px))}
+#stockSetup p{white-space:pre-line}#stockDelGo{background:#a8372f;color:#fff}
 </style></head><body>
 <header><div class="w">
 <div class="head"><h1 id="title">かいものメモ</h1><button id="pickStart" hidden data-t="pickStart"></button><button id="pickCancel" data-t="pickCancel"></button><button id="menuB" data-a="menu" aria-label="メニュー"><svg width="26" height="26" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></div>
@@ -159,8 +202,10 @@ dialog ul{margin-bottom:14px}
 <div id="tip" class="w" role="status" hidden><div><p></p><button class="main"></button><button class="no"></button></div></div>
 <div id="usual" role="group" data-a="usual" aria-label="いつもの"></div>
 <main class="w">
+<div id="stockTools" hidden><div id="stockTabs" role="group"><button id="stockBuy" aria-pressed="true"></button><button id="stockAll" aria-pressed="false"></button></div><p id="stockIntro"></p><div id="stockSearchBar"><input id="stockSearch" type="search" data-a="stockSearch" data-p="stockSearch" autocomplete="off"><button id="stockFold"></button></div></div>
+<div id="stockEmpty" hidden></div>
 <div id="list"></div>
-<section id="cart" hidden><button class="main" id="finish" data-t="finish">買い物おわり</button><h2 data-t="cart">カゴに入れたもの</h2><ul id="done"></ul></section>
+<section id="cart" hidden><div id="stockSummary"><span id="stockLeft"></span><b data-t="stockKeep"></b></div><button class="main" id="finish" data-t="finish">買い物おわり</button><h2 data-t="cart">カゴに入れたもの</h2><ul id="done"></ul></section>
 <button class="line" id="undoTrip" data-t="undoTrip" hidden>さっきの「買い物おわり」を取り消す</button>
 <div id="empty" hidden><p><strong data-t="empty">リストは空っぽです</strong><span data-t="emptyH">上の欄に入力するか、「いつもの」をタップ</span></p><button class="line" id="pasteB" data-t="pasteB">iPhoneのメモから貼り付ける</button><button class="line" id="emptyRs" data-t="emptyRs">前のデータを引き継ぐ</button></div>
 </main>
@@ -182,12 +227,15 @@ dialog ul{margin-bottom:14px}
 </div>
 <h4 id="mSettings" data-t="mSettings"></h4>
 <div class="settings" role="group" aria-labelledby="mSettings">
+<button data-go="stockSetup"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5H20V20H4Z M8 10L10 12L14 8 M8 16H16"/></svg><span data-t="stockMenu"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6L15 12L9 18"/></svg></button>
 <button data-go="hist"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11A9 9 0 1 1 5 18M3 5V11H9 M12 7V12L16 14"/></svg><span data-t="hist"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6L15 12L9 18"/></svg></button>
 <button data-go="order"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 20V4L2.5 7.5M6 4L9.5 7.5M18 4V20L14.5 16.5M18 20L21.5 16.5"/></svg><span data-t="mOrder"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6L15 12L9 18"/></svg></button>
 <button data-go="backup"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 19H5.5C0 19 0 10 5.5 10C7 1 19 2 19 10C24 10 24 19 18 19H17 M12 21V11M8.5 14.5L12 11L15.5 14.5"/></svg><span data-t="mBackup"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6L15 12L9 18"/></svg></button>
 <button id="lang"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.5 12A9.5 9.5 0 1 1 2.5 12A9.5 9.5 0 1 1 21.5 12M2.5 12H21.5 M12 2.5C6 7 6 17 12 21.5C18 17 18 7 12 2.5"/></svg><span data-t="mLang"></span><small data-t="other"></small></button>
 </div>
 </dialog>
+<dialog id="stockSetup" data-a="stockMenu"><h3 data-t="stockTitle"></h3><p id="stockDescription"></p><button class="main" id="stockToggle"></button><button class="line" data-x data-t="cancel"></button></dialog>
+<dialog id="stockDelete" data-a="stockDelTitle"><h3 data-t="stockDelTitle"></h3><p id="stockDelText"></p><button class="main red" id="stockDelGo"></button><button class="line" data-x data-t="cancel"></button></dialog>
 <dialog id="paste" data-a="paste2" aria-label="貼り付け"><h3 data-t="paste">まとめて貼り付け</h3><p data-t="pasteH">1行に1つずつ追加します。メモのチェックリストをコピーして、そのまま貼れます。チェック済みの行は追加しません。</p><form><textarea id="bulk" data-a="bulk" aria-label="貼り付ける内容" data-p="bulkP" placeholder="牛乳&#10;卵&#10;トイレットペーパー"></textarea><button class="main" data-t="pasteOk">リストに追加</button><button type="button" class="line" data-x data-t="cancel">やめる</button></form></dialog>
 <dialog id="edit" data-a="edit" aria-label="編集"><h3 data-t="edit">編集</h3><form><label><span data-t="name">品名</span><input id="eName" required autocomplete="off"></label><label><span data-t="qty">数量</span><input id="eQty" autocomplete="off" data-p="qtyP" placeholder="例:2、300g"></label><label><span data-t="cat">売り場(次回から自動でここに入ります)</span><select id="eCat"></select></label><button class="main" data-t="save">保存</button><button type="button" class="line red" id="del" data-t="del">リストから消す</button><button type="button" class="line" data-x data-t="cancel">やめる</button></form></dialog>
 <dialog id="hist" data-a="usual" aria-label="いつもの"><h3 data-t="hist">「いつもの」を整理</h3><p data-t="histH">よく買うものほど先頭に出ます。いらないものは消せます。</p><ul id="histL"></ul><button class="main" data-x data-t="close">閉じる</button></dialog>

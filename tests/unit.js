@@ -25,7 +25,7 @@ test('バックアップが別の端末に全部戻る(未知の衣装IDも)',()
 test('古い形式のバックアップを変換する',()=>assert.equal(S.readBackup(JSON.stringify(old)).data.rewards.stamps,5));
 test('不正なバックアップを断り、今のデータは無傷',()=>{const b=new Box;S.init(b);add('a');const raw=b.getItem(S.KEY),ok=JSON.parse(S.exportText('1'));const bad=f=>{const o=structuredClone(ok);f(o);return JSON.stringify(o)};
  for(const x of['','こんにちは','{}','[]','null',S.exportText('1').slice(0,-40),bad(o=>o.data.rewards.stamps=-1),bad(o=>o.data.rewards.stamps='9'),bad(o=>o.data.shopping.items=[{}]),bad(o=>delete o.data.shopping)])assert.throws(()=>S.readBackup(x),e=>e.code==='bad',x.slice(0,30));
- assert.throws(()=>S.readBackup(bad(o=>o.data.v=3)),e=>e.code==='newer');assert.equal(b.getItem(S.KEY),raw)});
+ assert.throws(()=>S.readBackup(bad(o=>o.data.v=4)),e=>e.code==='newer');assert.equal(b.getItem(S.KEY),raw)});
 test('復元の書き込みに失敗したら元のまま。成功後は復元前に戻せる',()=>{const b=new Box;S.init(b);add('new');const bk=S.readBackup(JSON.stringify(old)).data,raw=b.getItem(S.KEY);b.full=1;assert.equal(S.restore(bk),false);assert.equal(b.getItem(S.KEY),raw);assert.equal(S.state.shopping.items[0].name,'new');b.full=0;assert.ok(S.restore(bk));assert.equal(S.previous().shopping.items[0].name,'new')});
 test('履歴は300品まで。追加したばかりの品は残る',()=>{S.init(new Box);S.update(d=>{for(let i=0;i<305;i++)d.shopping.hist.push({name:'n'+i,n:i<3?9:1})});const h=S.state.shopping.hist;assert.equal(h.length,300);assert.equal(h[0].name,'n0');assert.equal(h.at(-1).name,'n304')});
 const L=x=>Object.fromEntries(C.POSES.map(p=>[p,`bori/${p}-${x}.webp`])),I=(id,o)=>({id,name:id,names:{ko:id},layers:L(id),...o}),K=items=>({schema:2,dataVersion:1,base:L('b'),items});
@@ -68,4 +68,22 @@ test('セリフ: 割合、商品名の差し込み、時間帯',()=>{const v=V.t
 test('セリフ: 形式の誤りを見つける',()=>{assert.deepEqual(V.problems(LINES),[]);const bad=x=>V.problems([...LINES,{id:'zz',on:'pat',ja:'あ',ko:'아',...x}]).length;assert.equal(bad({}),0);for(const x of[{id:LINES[0].id},{id:'A b'},{on:'x'},{ko:''},{ja:'あ'.repeat(21)},{ja:'あ\nい\nう'},{ja:'{item}'},{on:'add',ko:'{item}를 사자'},{face:'angry'},{rare:1},{ja:'{x}'}])assert.equal(bad(x),1,JSON.stringify(x));assert.equal(V.problems(LINES.filter(l=>l.on!=='all')).length,1)});
 test('表情の画像: 揃わなければ前のものを残す。指定の誤りを見つける',async()=>{const F={please:'bori/face-a.webp'},G2={please:'bori/face-b.webp'},ok=async()=>'stored',no=async u=>u[0].includes('face')?'':'stored';assert.deepEqual((await C.merge({...K([]),faces:G2},{...K([]),faces:F},ok)).faces,G2);assert.deepEqual((await C.merge({...K([]),faces:G2},{...K([]),faces:F},no)).faces,F);assert.equal((await C.merge({...K([]),faces:G2},null,no)).faces,undefined);assert.equal((await C.merge(K([]),null,ok)).faces,undefined);
  assert.deepEqual(C.problems({...K([]),faces:F}),[]);for(const f of[[],{please:1},{please:'../x.webp'},{'A':'bori/a.webp'}])assert.equal(C.problems({...K([]),faces:f}).length,1)});
+
+test('常設方式: 70品をそのまま引き継ぎ、以前のチェックは購入として数えない',()=>{
+ const b=new Box;S.init(b);S.update(d=>{d.rewards.stamps=7;d.rewards.counts={items:9,pats:0};d.rewards.owned.flower={by:'stamp'};d.rewards.wear='flower';d.shopping.items=Array.from({length:70},(_,i)=>({id:'i'+i,name:'品物'+i,qty:'2',done:i<65}));d.shopping.cats={'品物1':'veg'};d.shopping.hist=[{name:'品物1',n:2}]});
+ const old=structuredClone(S.state),res=S.update(d=>S.setStock(d,true));assert.ok(res.ok);assert.equal(S.state.v,3);assert.equal(S.state.shopping.items.length,70);assert.equal(S.state.shopping.items.filter(i=>i.done).length,65);assert.ok(S.state.shopping.items.every(i=>i.pending===false));assert.deepEqual(S.state.rewards,old.rewards);assert.deepEqual(S.state.shopping.cats,old.shopping.cats);assert.deepEqual(S.state.shopping.hist,old.shopping.hist);assert.equal(fin(trip()).value,false);assert.equal(S.init(b),'ok');
+});
+test('常設方式: 買った品だけ計上、完了で状態維持、連打・取消・再完了・次回',()=>{
+ S.init(new Box);S.update(d=>{d.shopping.items=[{id:'a',name:'りんご',qty:'',done:true},{id:'b',name:'パン',qty:'',done:false}];S.setStock(d,true)});
+ S.update(d=>{d.shopping.items[1].done=true;d.shopping.items[1].pending=true;S.touch(d)});
+ const id=trip(),tally=a=>({items:a.length,bread:a.filter(i=>i.name==='パン').length});
+ S.update(d=>S.finish(d,id,tally));assert.equal(S.state.shopping.items.length,2);assert.ok(S.state.shopping.items.every(i=>i.done&&!i.pending));assert.equal(S.state.rewards.counts.items,1);assert.equal(S.state.rewards.counts.bread,1);assert.equal(S.state.rewards.stamps,1);assert.equal(fin(id).value,false);assert.equal(fin(trip()).value,false);
+ S.update(d=>S.undoFinish(d,id));assert.equal(S.state.rewards.stamps,0);assert.equal(S.state.rewards.counts.items,0);assert.ok(S.state.shopping.items[1].pending);assert.equal(S.state.shopping.items[0].pending,false);S.update(d=>S.finish(d,id,tally));
+ S.update(d=>{d.shopping.items[1].done=false;d.shopping.items[1].pending=false;S.touch(d)});assert.equal(fin(trip()).value,false);
+ S.update(d=>{d.shopping.items[1].done=true;d.shopping.items[1].pending=true;S.touch(d)});S.update(d=>S.finish(d,trip(),tally));assert.equal(S.state.rewards.stamps,2);assert.equal(S.state.rewards.counts.bread,2);
+});
+test('常設方式: 保存失敗・バックアップ・通常方式へ戻すと全品が残る',()=>{
+ const b=new Box;S.init(b);add('牛乳');b.full=1;assert.equal(S.update(d=>S.setStock(d,true)).ok,false);assert.equal(S.state.v,2);b.full=0;assert.ok(S.update(d=>S.setStock(d,true)).ok);S.update(d=>d.shopping.items.push({id:'p',name:'パン',qty:'1',done:true,pending:true}));const snapshot=structuredClone(S.state);
+ const other=new Box;S.init(other);assert.ok(S.restore(S.readBackup(JSON.stringify({app:'kaimono',type:'backup',data:snapshot})).data));assert.deepEqual(S.state.shopping,snapshot.shopping);assert.equal(S.state.v,3);assert.ok(S.update(d=>S.setStock(d,false)).ok);assert.equal(S.state.shopping.items.length,2);assert.deepEqual(S.state.shopping.items.map(i=>i.done),[false,true]);assert.equal(S.state.v,3);assert.ok(!S.state.shopping.stock)
+});
 (async()=>{let bad=0;for(const[n,f]of T)try{await f();console.log('ok   '+n)}catch(e){bad++;console.log('FAIL '+n+'\n'+e.stack.split('\n').slice(0,6).join('\n'))}console.log(`${T.length-bad}/${T.length}`);process.exit(bad?1:0)})();
