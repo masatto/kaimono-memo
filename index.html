@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<title>かいものメモ</title>
+<meta name="claude:search" content="A Japanese shopping list app for iPhone. Type or paste items and they sort themselves into supermarket sections; tap to check off, undo, and re-add usual items with one tap. Butter-yellow header over a clean checklist. Also known as a grocery list, 買い物リスト.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-title" content="かいものメモ">
+<meta name="theme-color" content="#ffd23f">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1d1720);--ink:light-dark(#2e2033,#f6eef5);--sub:light-dark(#6d5f72,#b9abbd);--line:light-dark(#ebe5ed,#3a3040);--top:light-dark(#ffd23f,#4b3a12);--field:light-dark(#fff,#2a222e);--red:light-dark(#d43a2a,#ff8371);--btn:light-dark(#2e2033,#ffd23f);--btnink:light-dark(#fff,#2e2033)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Hiragino Maru Gothic ProN","Zen Maru Gothic","Hiragino Sans","Noto Sans JP",system-ui,sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%}
+button,input,textarea,select{font:inherit;color:inherit}
+button{background:none;border:0;padding:0;min-height:44px;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:3px solid #7a5cff;outline-offset:2px}
+svg{display:block;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+header{position:sticky;top:0;z-index:2;background:var(--top);padding:calc(10px + env(safe-area-inset-top,0px)) 0 12px}
+.w{max-width:620px;margin:auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.head{display:flex;align-items:center;gap:10px}
+h1{font-size:25px;line-height:1.2;margin:0;flex:1}
+.head button{width:44px;display:grid;place-items:center;margin-right:-8px}
+#add{display:flex;gap:8px;margin-top:6px}
+#q{flex:1;height:50px;border:0;border-radius:14px;padding:0 16px;background:var(--field)}
+#add button,.main{background:var(--btn);color:var(--btnink);border-radius:14px;font-weight:700}
+#add button{width:72px;height:50px}
+#usual{display:flex;gap:8px;overflow-x:auto;padding:14px 16px 6px;max-width:620px;margin:auto;scrollbar-width:none}
+#usual::-webkit-scrollbar{display:none}
+#usual button{flex:none;padding:0 16px;border:1.5px solid var(--line);border-radius:22px;font-size:16px}
+main{padding-bottom:calc(110px + env(safe-area-inset-bottom,0px))}
+h2{display:flex;align-items:center;gap:9px;font-size:15px;margin:20px 0 2px}
+h2 i{width:14px;height:14px;border-radius:5px}
+ul{list-style:none;margin:0;padding:0}
+li{display:flex;align-items:stretch;border-bottom:1px solid var(--line)}
+.tick{flex:1;display:flex;align-items:center;gap:14px;text-align:left;min-height:56px;padding:8px 0;font-size:18px}
+.tick span{flex:1;overflow-wrap:anywhere}
+.tick b{flex:none;font-size:16px;background:var(--line);border-radius:9px;padding:2px 10px}
+.box{flex:none;width:28px;height:28px;border:2.5px solid var(--sub);border-radius:50%;display:grid;place-items:center}
+.box svg{width:17px;height:17px;visibility:hidden}
+.done .box{background:var(--btn);border-color:var(--btn);color:var(--btnink)}.done .box svg{visibility:visible}
+.done .tick span{text-decoration:line-through;color:var(--sub)}
+.edit{flex:none;width:44px;display:grid;place-items:center;color:var(--sub)}
+.flash{animation:f 1s}@keyframes f{0%,60%{background:var(--top)}}
+.main{width:100%;min-height:52px;padding:0 18px}
+.line{width:100%;min-height:52px;border:1.5px solid var(--line);border-radius:14px;padding:0 16px}
+#cart .main{margin-top:16px}
+#empty{text-align:center;padding:44px 0 0}#empty svg{margin:auto}#empty p{margin:16px 0 22px;color:var(--sub)}#empty strong{display:block;color:var(--ink);font-size:20px}
+#toast{position:fixed;z-index:3;left:16px;right:16px;bottom:calc(18px + env(safe-area-inset-bottom,0px));max-width:588px;margin:auto;display:flex;align-items:center;gap:12px;background:#2e2033;color:#fff;border-radius:16px;padding:6px 8px 6px 18px;font-size:16px;box-shadow:0 4px 18px #0004}
+#toast span{flex:1}#toast button{padding:0 14px;color:#ffd23f;font-weight:700}
+dialog{width:100%;max-width:620px;max-height:88%;margin:auto auto 0;border:0;border-radius:24px 24px 0 0;background:var(--bg);color:var(--ink);padding:20px 16px calc(20px + env(safe-area-inset-bottom,0px));overflow-y:auto}
+dialog::backdrop{background:#1b0f2080}
+dialog h3{font-size:20px;margin:0 0 12px}dialog p{margin:0 0 12px;color:var(--sub);font-size:15px}
+dialog form,.stackb{display:grid;gap:12px}
+label{display:grid;gap:4px;font-size:15px;color:var(--sub)}
+label input,label select,textarea{color:var(--ink);font-size:17px;width:100%;min-height:50px;border:1.5px solid var(--line);border-radius:14px;background:var(--field);padding:0 14px}
+textarea{padding:12px 14px;height:190px;resize:vertical;display:block}
+.red{color:var(--red)}
+.row{align-items:center;gap:4px;min-height:50px}.row span{flex:1;overflow-wrap:anywhere}.row button{width:44px;display:grid;place-items:center}.row button:disabled{opacity:.25}
+dialog ul{margin-bottom:14px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style></head><body>
+<header><div class="w">
+<div class="head"><h1 id="title">かいものメモ</h1><button id="menuB" aria-label="メニュー"><svg width="26" height="26" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></div>
+<form id="add"><input id="q" aria-label="買うもの" placeholder="買うもの(例:牛乳 2)" autocomplete="off" enterkeyhint="done"><button>追加</button></form>
+</div></header>
+<div id="usual" role="group" aria-label="いつもの"></div>
+<main class="w">
+<div id="list"></div>
+<section id="cart" hidden><h2>カゴに入れたもの</h2><ul id="done"></ul><button class="main" id="finish">買い物おわり</button></section>
+<div id="empty" hidden><svg width="132" height="112" viewBox="0 0 132 112" stroke="none"><path d="M38 46C38 4 94 4 94 46" fill="none" stroke="#2e2033" stroke-width="7"/><path d="M30 44c-4-20 14-28 24-16 4-14 22-12 22 2 12-8 26 0 22 14z" fill="#5fae4b"/><circle cx="82" cy="38" r="16" fill="#e2503f"/><path d="M8 44h116l-12 58a8 8 0 0 1-8 6H28a8 8 0 0 1-8-6z" fill="#ffd23f"/><path d="M8 44h116l-3 14H11z" fill="#f0b400"/><path d="M44 70v24M66 70v24M88 70v24" fill="none" stroke="#c98f00" stroke-width="6"/></svg>
+<p><strong>リストは空っぽです</strong>上の欄に入力するか、「いつもの」をタップ</p><button class="line" id="pasteB">iPhoneのメモから貼り付ける</button></div>
+</main>
+<div id="toast" role="status" hidden><span></span><button>元に戻す</button></div>
+
+<dialog id="menu" aria-label="メニュー"><div class="stackb">
+<button class="line" data-go="paste">メモからまとめて貼り付け</button><button class="line" id="copy">リストをコピー(LINEで送る用)</button><button class="line" data-go="hist">「いつもの」を整理</button><button class="line" data-go="order">売り場の順番を変える</button><button class="main" data-x>閉じる</button></div></dialog>
+<dialog id="paste" aria-label="貼り付け"><h3>まとめて貼り付け</h3><p>1行に1つずつ追加します。メモのチェックリストをコピーして、そのまま貼れます。チェック済みの行は追加しません。</p><form><textarea id="bulk" aria-label="貼り付ける内容" placeholder="牛乳&#10;卵&#10;トイレットペーパー"></textarea><button class="main">リストに追加</button><button type="button" class="line" data-x>やめる</button></form></dialog>
+<dialog id="edit" aria-label="編集"><h3>編集</h3><form><label>品名<input id="eName" required autocomplete="off"></label><label>数量<input id="eQty" autocomplete="off" placeholder="例:2、300g"></label><label>売り場(次回から自動でここに入ります)<select id="eCat"></select></label><button class="main">保存</button><button type="button" class="line red" id="del">リストから消す</button><button type="button" class="line" data-x>やめる</button></form></dialog>
+<dialog id="hist" aria-label="いつもの"><h3>「いつもの」を整理</h3><p>よく買うものほど先頭に出ます。いらないものは消せます。</p><ul id="histL"></ul><button class="main" data-x>閉じる</button></dialog>
+<dialog id="order" aria-label="売り場の順番"><h3>売り場の順番</h3><p>いつものお店で回る順に並べておくと、上から順に買えます。</p><ul id="orderL"></ul><button class="main" data-x>閉じる</button></dialog>
+<script>
+{
+// 売り場: id, 名前, 色, キーワード(ひらがなに直して照合。後ろにある語・長い語を優先)
+const CATS=[
+['veg','野菜・くだもの','#5fae4b','野菜 キャベツ レタス 白菜 ほうれん草 小松菜 水菜 ねぎ 玉ねぎ 玉葱 にんじん 人参 じゃがいも さつまいも 芋 大根 ごぼう れんこん かぼちゃ きゅうり トマト なす 茄子 ピーマン パプリカ ブロッコリー アスパラ もやし きのこ しめじ えのき しいたけ 椎茸 まいたけ エリンギ にんにく しょうが 生姜 大葉 しそ ニラ 豆苗 オクラ アボカド サラダ 果物 りんご バナナ みかん いちご ぶどう 梨 桃 もも キウイ レモン オレンジ すいか メロン ブルーベリー 柿'],
+['meat','肉・魚','#e2503f','肉 鶏もも 鶏むね とりもも 鶏 ささみ 手羽 豚 豚こま 豚バラ 牛 牛こま ひき肉 ミンチ ハム ベーコン ウインナー ソーセージ 魚 鮭 サーモン まぐろ さば 鯖 ぶり あじ いわし たら えび 海老 いか たこ あさり 刺身 しらす 明太子 たらこ ちくわ かまぼこ かにかま'],
+['dairy','卵・乳製品・豆腐','#f0a800','卵 たまご 玉子 牛乳 豆乳 ヨーグルト チーズ バター マーガリン 生クリーム 豆腐 納豆 油揚げ 厚揚げ こんにゃく しらたき キムチ 漬物'],
+['staple','米・パン・麺','#c07a3e','米 ごはん パン 食パン 麺 うどん そば そうめん パスタ スパゲッティ ラーメン 焼きそば シリアル グラノーラ オートミール 餅'],
+['season','調味料・缶詰・乾物','#8a5a9e','塩 砂糖 醤油 しょうゆ 味噌 みそ 酢 ポン酢 みりん 料理酒 油 オイル こしょう ソース ケチャップ マヨネーズ マヨ ドレッシング めんつゆ だし コンソメ カレールー ルー シチュー 小麦粉 片栗粉 パン粉 粉 缶 海苔 のり わかめ ひじき 昆布 かつお節 ごま ふりかけ 茶漬け スープ ジャム はちみつ レトルト わさび からし'],
+['snack','お菓子','#e8749a','菓子 チョコ チョコレート クッキー ポテチ ポテトチップス せんべい グミ 飴 ガム プリン ゼリー ケーキ ナッツ ドーナツ'],
+['drink','飲みもの','#2e8fc7','水 炭酸水 茶 コーヒー 紅茶 ジュース コーラ サイダー ビール 酒 ワイン チューハイ ハイボール 飲み物'],
+['frozen','冷凍・アイス','#46b3b8','冷凍 冷凍食品 アイス 氷'],
+['drug','薬・コスメ','#d65db1','薬 マスク 絆創膏 目薬 ばんそうこう サプリ 化粧水 乳液 香水 日焼け止め コットン クレンジング 洗顔 ファンデ リップ マスカラ アイライナー シャンプー コンディショナー トリートメント ボディソープ ハンドソープ ハンドクリーム 歯ブラシ 歯磨き粉 ナプキン コンタクト 綿棒 カミソリ 入浴剤 ヘアオイル クリームチーク'],
+['home','日用品','#6b7a99','トイレットペーパー ティッシュ キッチンペーパー ペーパー 洗剤 柔軟剤 漂白剤 石鹸 スポンジ ラップ ホイル ジップロック 袋 電池 電球 テープ フライパン ペン ノート 割り箸 紙コップ 紙皿 消臭剤 キャットフード ドッグフード 猫砂'],
+['other','その他','#a39aa8','']];
+const $=i=>document.getElementById(i),KEY='kaimono-v1',cat=i=>CATS.find(c=>c[0]===i)||CATS.at(-1);
+const norm=s=>s.normalize('NFKC').toLowerCase().trim().replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-96));
+const words=CATS.flatMap(c=>c[3].split(' ').filter(Boolean).map(w=>[norm(w),c[0]]));
+const STARTERS=['牛乳','卵','食パン','ヨーグルト','豆腐','納豆','バナナ','玉ねぎ','鶏むね肉','米','ティッシュ','トイレットペーパー'];
+let S={items:[],hist:STARTERS.map(name=>({name,n:0})),cats:{},order:CATS.map(c=>c[0])},editing,undo,timer;
+const heal=o=>{for(const k in S)if(o?.[k])S[k]=o[k];S.order=[...S.order.filter(i=>CATS.some(c=>c[0]===i)),...CATS.map(c=>c[0]).filter(i=>!S.order.includes(i))]};
+const load=()=>{try{heal(JSON.parse(localStorage.getItem(KEY)))}catch{}};
+let warned;
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{if(!warned){warned=1;setTimeout(()=>toast('この画面では保存できません'))}}render()};
+const guess=name=>{const k=norm(name);if(S.cats[k])return S.cats[k];if(k.startsWith('冷凍'))return'frozen';
+ let best,score=-1;for(const[w,c]of words){const i=k.lastIndexOf(w);if(i<0)continue;const s=(i+w.length)*100+w.length;if(s>score)score=s,best=c}return best||'other'};
+const parse=raw=>{let s=raw.trim();
+ if(/^([-*]\s*)?(\[[xX]\]|[☑✅✓✔])/.test(s))return null;
+ s=s.replace(/^([-*]\s+)?\[\s?\]\s*/,'').replace(/^[-*・•◦○☐□]\s*/,'').trim();if(!s)return null;
+ const m=s.match(/^(.+?)(?:\s*[x×✕]\s*|\s+)([0-90-9][^\s]*)$/i)||s.match(/^(.+?)([0-90-9]+(?:個|本|袋|パック|枚|箱|缶|丁|束|玉|kg|g|ml|L))$/i);
+ return m?{name:m[1].trim(),qty:m[2].normalize('NFKC')}:{name:s,qty:''}};
+const snap=()=>JSON.stringify(S);
+const addText=text=>{const before=snap();let n=0,last,dup=0;
+ for(const r of text.split(/[\n\r、,,]+/)){const p=parse(r);if(!p)continue;const k=norm(p.name);
+  const same=S.items.find(i=>!i.done&&norm(i.name)===k);
+  if(same){if(p.qty)same.qty=p.qty;last=same.id;dup++;continue}
+  const h=S.hist.find(h=>norm(h.name)===k);h?h.n++:S.hist.push({name:p.name,n:1});
+  last=Date.now().toString(36)+Math.random().toString(36).slice(2,7);S.items.push({id:last,...p,done:false});n++}
+ if(!n&&!dup)return 0;save();
+ if(n>1)toast(n+'個追加しました',before);else if(!n)toast('もうリストに入っています');
+ const e=document.querySelector(`[data-id="${last}"]`);if(e){e.classList.add('flash');e.scrollIntoView({block:'center'})}return n+dup};
+const toast=(t,before)=>{undo=before;const e=$('toast');e.firstElementChild.textContent=t;e.lastElementChild.hidden=!before;e.hidden=false;clearTimeout(timer);timer=setTimeout(()=>e.hidden=true,5000)};
+const el=(tag,props={},...kids)=>{const e=Object.assign(document.createElement(tag),props);e.append(...kids);return e};
+const icon=d=>{const t=el('template');t.innerHTML=`<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;return t.content.firstChild};
+const row=i=>{const t=el('button',{className:'tick'},el('div',{className:'box'},icon('M5 12.5l4.5 4.5L19 7.5')),el('span',{textContent:i.name}));
+ if(i.qty)t.append(el('b',{textContent:i.qty}));t.setAttribute('role','checkbox');t.setAttribute('aria-checked',i.done);
+ t.onclick=()=>{const b=snap();i.done=!i.done;save();if(i.done)toast(i.name+' をカゴへ',b);else $('toast').hidden=true};
+ const e=el('button',{className:'edit',onclick:()=>openEdit(i)},icon('M4 20l1-4L16 5l3 3L8 19zM13 8l3 3'));e.setAttribute('aria-label',i.name+'を編集');
+ const li=el('li',{className:i.done?'done':''},t,e);li.dataset.id=i.id;return li};
+const catOf=i=>guess(i.name);
+const usual=()=>[...S.hist].sort((a,b)=>b.n-a.n);
+const render=()=>{const todo=S.items.filter(i=>!i.done),done=S.items.filter(i=>i.done);
+ $('title').textContent=todo.length?`あと ${todo.length} つ`:done.length?'ぜんぶ入りました':'かいものメモ';
+ $('list').replaceChildren(...S.order.flatMap(id=>{const g=todo.filter(i=>catOf(i)===id);if(!g.length)return[];
+  const dot=el('i');dot.style.background=cat(id)[2];return[el('section',{},el('h2',{},dot,cat(id)[1]),el('ul',{},...g.map(row)))]}));
+ $('done').replaceChildren(...done.map(row));$('cart').hidden=!done.length;$('empty').hidden=!!S.items.length;
+ const have=new Set(todo.map(i=>norm(i.name)));
+ $('usual').replaceChildren(...usual().filter(h=>!have.has(norm(h.name))).slice(0,15).map(h=>el('button',{textContent:'+ '+h.name,onclick:()=>addText(h.name)})));
+ $('usual').hidden=!$('usual').children.length};
+const openEdit=i=>{editing=i;$('eName').value=i.name;$('eQty').value=i.qty;$('eCat').value=catOf(i);$('edit').showModal()};
+const drawHist=()=>$('histL').replaceChildren(...usual().map(h=>{const b=el('button',{className:'red',onclick:()=>{S.hist=S.hist.filter(x=>x!==h);save();drawHist()}},icon('M6 6l12 12M18 6L6 18'));b.setAttribute('aria-label',h.name+'を消す');return el('li',{className:'row'},el('span',{textContent:h.name}),b)}));
+const drawOrder=()=>$('orderL').replaceChildren(...S.order.map((id,n)=>{const mv=(d,p,l)=>{const b=el('button',{disabled:!S.order[n+d],onclick:()=>{[S.order[n],S.order[n+d]]=[S.order[n+d],id];save();drawOrder()}},icon(p));b.setAttribute('aria-label',cat(id)[1]+l);return b};
+ return el('li',{className:'row'},el('span',{textContent:cat(id)[1]}),mv(-1,'M6 15l6-6 6 6','を上へ'),mv(1,'M6 9l6 6 6-6','を下へ'))}));
+$('eCat').append(...CATS.map(c=>el('option',{value:c[0],textContent:c[1]})));
+$('add').onsubmit=e=>{e.preventDefault();if(addText($('q').value)){$('q').value='';$('q').focus({preventScroll:true})}};
+$('q').onpaste=e=>{const t=e.clipboardData.getData('text');if(/[\r\n]/.test(t.trim())){e.preventDefault();addText(t)}};
+$('toast').lastElementChild.onclick=()=>{S=JSON.parse(undo);save();$('toast').hidden=true};
+$('finish').onclick=()=>{const b=snap();S.items=S.items.filter(i=>!i.done);save();toast('おつかれさまでした',b)};
+$('menuB').onclick=()=>$('menu').showModal();$('pasteB').onclick=()=>$('paste').showModal();
+for(const d of document.querySelectorAll('dialog'))d.onclick=e=>{if(e.target===d||e.target.closest('[data-x]'))d.close()};
+for(const b of document.querySelectorAll('[data-go]'))b.onclick=()=>{$('menu').close();if(b.dataset.go==='hist')drawHist();if(b.dataset.go==='order')drawOrder();$(b.dataset.go).showModal()};
+$('paste').querySelector('form').onsubmit=e=>{e.preventDefault();$('paste').close();addText($('bulk').value);$('bulk').value=''};
+$('edit').querySelector('form').onsubmit=e=>{e.preventDefault();const name=$('eName').value.trim();if(!name)return;const c=$('eCat').value,was=catOf(editing);
+ const h=S.hist.find(h=>norm(h.name)===norm(editing.name));if(h&&!S.hist.some(x=>x!==h&&norm(x.name)===norm(name)))h.name=name;
+ editing.name=name;editing.qty=$('eQty').value.trim();if(c!==was)S.cats[norm(name)]=c;$('edit').close();save()};
+$('del').onclick=()=>{const b=snap();S.items=S.items.filter(i=>i!==editing);$('edit').close();save();toast(editing.name+' を消しました',b)};
+$('copy').onclick=async()=>{$('menu').close();const t=S.order.flatMap(id=>S.items.filter(i=>!i.done&&catOf(i)===id)).map(i=>'・'+i.name+(i.qty?' ×'+i.qty:'')).join('\n');
+ if(!t)return toast('リストは空っぽです');try{await navigator.clipboard.writeText(t);toast('コピーしました')}catch{toast('コピーできませんでした')}};
+load();render();
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({q:$('q').value,b:$('bulk').value}));hot?.ready?.(d=>{if(d?.q)$('q').value=d.q;if(d?.b)$('bulk').value=d.b});
+if(self===top&&'serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script></body></html>
