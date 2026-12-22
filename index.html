@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-title" content="かいものメモ">
 <meta name="theme-color" content="#d6f0de">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icon-bori-180.png">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#1f1a16);--ink:light-dark(#4a3426,#f7efe6);--sub:light-dark(#7a6455,#c4b3a4);--line:light-dark(#efe6db,#41372f);--top:light-dark(#d6f0de,#26402f);--field:light-dark(#fff,#2d2620);--cream:light-dark(#fff7dc,#352b1c);--red:light-dark(#d43a2a,#ff8371);--btn:light-dark(#9a5a26,#ffcf8f);--btnink:light-dark(#fff,#3a2616)}
 /* light-dark() のない iOS 17.4 以前は、いつも明るい配色にする */
@@ -99,7 +99,7 @@ dialog ul{margin-bottom:14px}
 <button class="line" id="undoTrip" data-t="undoTrip" hidden>さっきの「買い物おわり」を取り消す</button>
 <div id="empty" hidden><p><strong data-t="empty">リストは空っぽです</strong><span data-t="emptyH">上の欄に入力するか、「いつもの」をタップ</span></p><button class="line" id="pasteB" data-t="pasteB">iPhoneのメモから貼り付ける</button><button class="line" id="emptyRs" data-t="emptyRs">前のデータを引き継ぐ</button></div>
 </main>
-<div id="toast" role="status" hidden><img src="icon-180.png" alt="" width="40" height="40"><span></span><button></button></div>
+<div id="toast" role="status" hidden><img src="icon-bori-180.png" alt="" width="40" height="40"><span></span><button></button></div>
 
 <dialog id="menu" data-a="menu" aria-label="メニュー"><div class="stackb">
 <button class="line" data-go="paste" data-t="mPaste">メモからまとめて貼り付け</button><button class="line" data-go="wear" data-t="mWear">ボリの着せ替え</button><button class="line" id="copy" data-t="mCopy">リストをコピー(LINEで送る用)</button><button class="line" data-go="hist" data-t="hist">「いつもの」を整理</button><button class="line" data-go="order" data-t="mOrder">売り場の順番を変える</button><button class="line" data-go="backup" data-t="backup">バックアップと引き継ぎ</button><button class="line" id="lang">한국어로 보기</button><button class="main" data-x data-t="close">閉じる</button></div></dialog>
