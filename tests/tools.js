@@ -1,5 +1,7 @@
 // node tests/tools.js — プレゼント作成ツールと公開前検査の確認。リポジトリを複製した一時フォルダで行う(要 Python と Pillow)
 const fs=require('fs'),os=require('os'),path=require('path'),assert=require('assert'),{spawnSync,execFileSync}=require('child_process');
+// git worktree の中では、複製した先のコミットが本物のブランチに入ってしまうので動かさない
+if(!fs.statSync(path.join(__dirname,'../.git')).isDirectory()){console.log('FAIL git worktree の中では実行できません。git clone した場所で実行してください');process.exit(1)}
 const T=fs.mkdtempSync(path.join(os.tmpdir(),'kaimono-tools-')),R=path.join(T,'repo'),SRC=path.join(T,'src'),PRIV=path.join(T,'priv'),env={...process.env,KAIMONO_PRIVATE:PRIV};
 fs.cpSync(path.join(__dirname,'..'),R,{recursive:true,filter:f=>!f.includes('node_modules')});fs.mkdirSync(SRC);fs.rmSync(path.join(R,'tests/tools.js')); // 見本の文章が書かれたこのファイル自身は、検査の対象から外す
 const run=(f,...a)=>{const r=spawnSync('node',[path.join(R,'tools',f),...a],{env,encoding:'utf8'});return{ok:r.status===0,out:r.stdout+r.stderr}};
