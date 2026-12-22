@@ -99,11 +99,28 @@ dialog ul{margin-bottom:14px}
 #gTap:not(.pop) .pack{animation:bob 1.8s ease-in-out infinite}#gTap.pop .pack{animation:shake .4s linear 2}#gTap.pop .lid{animation:lid .5s .8s cubic-bezier(.3,1.4,.6,1) forwards}#gTap.pop .conf{animation:conf .6s .95s ease-out forwards}
 @keyframes bob{50%{transform:translateY(-5px)}}@keyframes shake{20%{transform:rotate(-5deg)}50%{transform:rotate(5deg)}80%{transform:rotate(-3deg)}}@keyframes lid{to{transform:translate(-.68%,-19.14%) scale(.9) rotate(-10deg)}}@keyframes conf{from{opacity:0;transform:scale(.5)}to{opacity:1;transform:none}}
 :lang(ko) body{font-family:"Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif;word-break:keep-all}
+#pickStart,#pickCancel{width:auto;min-width:48px;margin:0;padding:0 10px;font-size:16px;font-weight:700}
+#pickStart{border-radius:18px;background:var(--field)}
+#pickCancel,#pickBar,#pickActions,.picking :is(#add,#menuB,#pickStart,#scene,#usual,#cart,#undoTrip,#tip,#empty,.edit){display:none}
+.picking #pickCancel{display:grid}
+.picking header{padding-bottom:0}
+.picking #pickBar{display:flex;align-items:center;gap:12px;background:var(--bg);font-size:15px;color:var(--sub);border-bottom:1px solid var(--line)}
+#pickAll{font-weight:bold;color:var(--btn)}
+.picking .box{border-radius:8px}
+.picking .picked{background:#3fa66d22;border-radius:12px;margin-inline:-10px;padding-inline:10px;border-color:transparent}
+.picking .picked .box{background:#217654;border-color:#217654;color:white}
+.picking .picked .box svg{visibility:visible}
+.picking #pickActions{position:fixed;display:flex;z-index:2;bottom:0;left:0;right:0;gap:10px;background:var(--bg);border-top:1px solid var(--line);padding-block:14px calc(14px + env(safe-area-inset-bottom,0px))}
+#pickActions button{flex:1;min-height:52px;border-radius:14px;font-size:16px;font-weight:700}
+#pickActions :disabled{opacity:.45}
+#pickDelete{background:#eb48351b;color:#ab3327;color:light-dark(#ab3327,#ffafa4)}
+.picking #toast{bottom:calc(90px + env(safe-area-inset-bottom,0px))}
+.picking .tick{scroll-margin-block:130px}
 </style></head><body>
 <header><div class="w">
-<div class="head"><h1 id="title">かいものメモ</h1><button id="menuB" data-a="menu" aria-label="メニュー"><svg width="26" height="26" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></div>
+<div class="head"><h1 id="title">かいものメモ</h1><button id="pickStart" hidden data-t="pickStart"></button><button id="pickCancel" data-t="pickCancel"></button><button id="menuB" data-a="menu" aria-label="メニュー"><svg width="26" height="26" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></div>
 <form id="add"><input id="q" data-a="item" aria-label="買うもの" data-p="itemP" placeholder="買うもの(例:牛乳 2)" autocomplete="off" enterkeyhint="done"><button data-t="add">追加</button></form>
-</div></header>
+</div><div id="pickBar" class="w"><button id="pickAll"></button><span data-t="pickHint"></span></div></header>
 <div id="scene"><div class="w"><div id="talk"><div id="say" role="status"></div><button id="wearB"><span data-t="wearB">着せ替え</span><b id="dot" hidden>NEW</b></button></div><button id="pet" data-a="pat" aria-label="ボリをなでる"></button></div></div>
 <div id="tip" class="w" role="status" hidden><div><p></p><button class="main"></button><button class="no"></button></div></div>
 <div id="usual" role="group" data-a="usual" aria-label="いつもの"></div>
@@ -113,6 +130,7 @@ dialog ul{margin-bottom:14px}
 <button class="line" id="undoTrip" data-t="undoTrip" hidden>さっきの「買い物おわり」を取り消す</button>
 <div id="empty" hidden><p><strong data-t="empty">リストは空っぽです</strong><span data-t="emptyH">上の欄に入力するか、「いつもの」をタップ</span></p><button class="line" id="pasteB" data-t="pasteB">iPhoneのメモから貼り付ける</button><button class="line" id="emptyRs" data-t="emptyRs">前のデータを引き継ぐ</button></div>
 </main>
+<div class="w" id="pickActions"><button id="pickDelete" disabled></button><button id="pickCart" class="main" data-t="pickCart" disabled></button></div>
 <div id="toast" role="status" hidden><img src="icon-bori-180.png" alt="" width="40" height="40"><span></span><button></button></div>
 
 <dialog id="menu" data-a="menu" aria-label="メニュー"><div class="stackb">

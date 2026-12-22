@@ -11,6 +11,12 @@ const HUSH=fs.readFileSync(path.join(R,'lines.js'),'utf8').replace(/const RATES=
 // 期間限定の衣装があると、実行した日によって結果が変わる。ふだんはスタンプの衣装だけで確かめる
 const noMission=()=>{const c=JSON.parse(fs.readFileSync(path.join(R,'wardrobe.json')));c.items=c.items.filter(i=>!['count','owned'].includes(i.unlock?.type));return c};
 const stampOnly=()=>{const c=JSON.parse(fs.readFileSync(path.join(R,'wardrobe.json')));c.items=c.items.filter(i=>!i.unlock);return c};
+// dialog.close() の直後は close イベントでの NEW 解除がまだ終わっていない場合がある。
+const closeWear=async(p,selector='#wear [data-x]')=>{
+ await p.evaluate(()=>{window.wearClosed=false;document.getElementById('wear').addEventListener('close',()=>{window.wearClosed=true},{once:true})});
+ await p.click(selector);
+ await p.waitForFunction(()=>window.wearClosed,null,{timeout:4000});
+};
 const data=p=>p.evaluate(k=>JSON.parse(localStorage.getItem(k)),KEY);
 const add=async(p,x)=>{await p.fill('#q',x);await p.press('#q','Enter')};
 const trip=async(p,x='牛乳')=>{await add(p,x);await p.locator('#list .tick').first().click();await p.click('#finish')};
@@ -22,12 +28,12 @@ const saved=async p=>{for(let i=0;i<100;i++){if(await p.evaluate(async()=>!!navi
 test('完了・連打・取消・再完了・獲得',async({p})=>{await add(p,'牛乳 2、キャベツ、トマト缶×3');await shot(p,'1-list');
  await p.evaluate(()=>{RATES.check=1});await p.locator('#list .tick').first().click();assert.ok(await p.evaluate(()=>said.on==='check'&&said.line.ja===document.getElementById('say').textContent));
  await p.evaluate(()=>{const b=document.getElementById('finish');b.click();b.click();b.click()});let d=await data(p);assert.equal(d.rewards.stamps,1);assert.ok(d.rewards.owned.flower);assert.equal(d.shopping.items.length,2);
- await p.waitForTimeout(900);await shot(p,'2-got');assert.equal(d.rewards.wear,'');await p.click('#wearGo');assert.equal((await data(p)).rewards.wear,'flower');await p.click('#wear [data-x]');assert.deepEqual((await data(p)).rewards.unseen,[]);
+ await p.waitForTimeout(900);await shot(p,'2-got');assert.equal(d.rewards.wear,'');await p.click('#wearGo');assert.equal((await data(p)).rewards.wear,'flower');await closeWear(p);assert.deepEqual((await data(p)).rewards.unseen,[]);
  await p.click('#undoTrip');d=await data(p);assert.equal(d.rewards.stamps,0);assert.equal(d.shopping.items.length,3);assert.ok(d.rewards.owned.flower);
  await p.click('#finish');d=await data(p);assert.equal(d.rewards.stamps,1);assert.equal(await p.locator('#wear[open]').count(),0);assert.deepEqual(d.rewards.unseen,[]);
  await add(p,'パン');assert.ok(await p.locator('#undoTrip').isHidden())});
 test('鍵・試着・NEW・外す・40回で全部',async({p})=>{await p.click('#wearB');assert.equal(await p.locator('#wardrobe .lock').count(),12);await p.click('#wardrobe [data-o=hanbok]');assert.match(await p.textContent('#wearS'),/試着中.*35/);assert.ok(await p.locator('#wearGo').isHidden());assert.equal((await data(p)).rewards.wear,'');await shot(p,'3-try');await p.click('#wear [data-x]');
- for(let i=1;i<=40;i++){await trip(p);if(await p.locator('#wear[open]').count()){if(i===3)assert.equal(await p.locator('#wardrobe .new').count(),1);await p.click('#wear [data-x]')}}
+ for(let i=1;i<=40;i++){await trip(p);if(await p.locator('#wear[open]').count()){if(i===3)assert.equal(await p.locator('#wardrobe .new').count(),1);await closeWear(p)}}
  const d=await data(p);assert.equal(d.rewards.stamps,40);assert.equal(Object.keys(d.rewards.owned).length,12);assert.ok(await p.locator('#tip').isVisible());assert.match(await p.textContent('#tip'),/バックアップ/);await shot(p,'4-tip');
  await p.click('#wearB');await p.click('#wardrobe [data-o=king]');assert.equal((await data(p)).rewards.wear,'king');await p.click('#wardrobe [data-o=""]');assert.equal((await data(p)).rewards.wear,'')});
 test('保存容量不足なら完了せず、もう一度で成功',async({p})=>{await add(p,'牛乳');await p.locator('#list .tick').first().click();await p.evaluate(()=>{const o=Storage.prototype.setItem;Storage.prototype.setItem=function(){throw new DOMException('x','QuotaExceededError')};window.back=()=>Storage.prototype.setItem=o});
@@ -59,7 +65,7 @@ test('サンタ: 24日までは気配なし、24日に届き、期間後も残�
 test('サンタ: 開いたまま日付をまたぎ、裏から戻ったときに届く。二重には届かない',async({p,ctx,w})=>{await p.click('#menuB');await p.click('#lang');const back=()=>p.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));await add(p,'우유');await back();assert.deepEqual((await data(p)).rewards.owned,{});
  await p.clock.setFixedTime(new Date('2026-12-24T00:00:00+09:00'));await back();let d=await data(p);assert.deepEqual(d.rewards.unseen,['santa']);assert.equal(await p.locator('dialog[open]').count(),0);assert.equal(d.shopping.items.length,1);
  await p.click('#tip .main');const m=await p.textContent('#wearS');assert.match(m,/메리 크리스마스! 🎄\n오늘도 장보느라 고생했어!\n앞으로도 보리랑 즐겁게 장보자/);assert.ok(await p.evaluate(()=>{const b=document.querySelector('#wearGo').getBoundingClientRect(),g=document.querySelector('#wardrobe button').getBoundingClientRect();return b.bottom<innerHeight&&g.top<innerHeight}));await p.waitForTimeout(900);await shot(p,'15-santa-ko');
- await p.click('#wear [data-x]');const at=d.rewards.owned.santa.at;await back();d=await data(p);assert.deepEqual(d.rewards.unseen,[]);assert.equal(d.rewards.owned.santa.at,at);
+ await closeWear(p);const at=d.rewards.owned.santa.at;await back();d=await data(p);assert.deepEqual(d.rewards.unseen,[]);assert.equal(d.rewards.owned.santa.at,at);
  const x=await p.evaluate(()=>Store.exportText('1')),q=await(await ctx()).newPage();await q.clock.setFixedTime(new Date('2028-03-01T12:00:00+09:00'));await q.goto(w.url);await q.click('#emptyRs');await q.fill('#rsText',x);await q.click('#rs button:not([type])');await q.click('#rsGo');await q.waitForFunction(()=>trusted);await q.click('#wearB');await q.click('#wardrobe [data-o=santa]');assert.match(await q.textContent('#wearS'),/메리 크리스마스/)},{cat:noMission,at:'2026-12-23T23:59:59+09:00'});
 test('期間が過ぎてから初めて開いた人には、サンタの気配を出さない',async({p})=>{await p.click('#wearB');assert.match(await p.textContent('#wearN'),/0 \/ 12/);assert.deepEqual((await data(p)).rewards.owned,{})},{cat:noMission,at:'2027-01-01T00:00:05+09:00'});
 test('12着×4ポーズがすべて表示できる',async({p})=>{const n=await p.evaluate(async()=>{const box=document.createElement('div');box.id='sheet';box.style='position:fixed;inset:0;z-index:99;background:#fff;display:grid;grid-template-columns:repeat(8,1fr);overflow:auto;align-content:start';box.innerHTML=[null,...CAT.items].flatMap(o=>Catalog.POSES.map(x=>pup(x,o,95))).join('');document.body.append(box);const i=[...box.querySelectorAll('img')];await Promise.all(i.map(x=>x.decode()));return i.filter(x=>x.naturalWidth===504).length});assert.equal(n,4+48*2);await p.setViewportSize({width:800,height:700});await shot(p,'12-sheet')});
@@ -142,7 +148,7 @@ test('衣装を足すとアプリの更新なしで届く。壊れたJSON・404�
  const x=cat();x.dataVersion=9;const L=x.items[0].layers;x.items.push({id:'santa2026',name:'サンタ',names:{ko:'산타'},secret:true,layers:Object.fromEntries(Object.keys(L).map(k=>[k,`bori/${k}-santa2026.x.webp`])),unlock:{type:'date',from:'2020-01-01',to:'2099-12-31'},message:{ja:'メリークリスマス!',ko:'메리 크리스마스!'}});
  w.over['wardrobe.json']=JSON.stringify(x);await go();assert.equal(await n(),12);assert.equal((await data(p)).rewards.owned.santa2026,undefined);
  for(const k in L)w.over[`bori/${k}-santa2026.x.webp`]=fs.readFileSync(path.join(R,L[k]));await go();assert.equal(await n(),13);const d=await data(p);assert.deepEqual(d.rewards.unseen,['santa2026']);assert.equal(await p.locator('dialog[open]').count(),0);
- await p.click('#tip .main');assert.match(await p.textContent('#wearS'),/メリークリスマス/);await p.click('#wear [data-x]');await go();assert.deepEqual((await data(p)).rewards.unseen,[]);
+ await p.click('#tip .main');assert.match(await p.textContent('#wearS'),/メリークリスマス/);await closeWear(p);await go();assert.deepEqual((await data(p)).rewards.unseen,[]);
  w.down();await p.reload();await p.waitForFunction(()=>CAT?.items.length===13);assert.ok((await data(p)).rewards.owned.santa2026)},{sw:1});
 test('オフラインで起動し、全衣装が出る',async({p,w})=>{await saved(p);w.down();await p.reload();await add(p,'牛乳');await p.locator('#list .tick').first().click();await p.waitForFunction(()=>document.querySelector('#pet img').naturalWidth>0);await p.click('#wearB');await p.waitForFunction(()=>{const i=[...document.querySelectorAll('#wardrobe img')];return i.length===25&&i.every(x=>x.naturalWidth>0)});await p.click('#wear [data-x]');await p.click('#finish');assert.equal((await data(p)).rewards.stamps,1)},{sw:1});
 test('アプリの更新は押すまで待ち、データも他のキャッシュも残る',async({p,w})=>{await saved(p);await add(p,'牛乳');await p.evaluate(()=>caches.open('other-app'));await p.evaluate(()=>caches.open('kaimono-v2'));
@@ -173,8 +179,8 @@ test('辞書: 売り場の順と入力した順を保ち、描画の判定は1�
 test('隠しミッション: 数えるのは完了のときだけ。1行を1と数え、取消で引く',async({p})=>{const c=async()=>{const{items=0,bread=0,fruit=0,veg=0}=(await data(p)).rewards.counts;return[items,bread,fruit,veg].join()};await add(p,'食パン 3、りんご 6個、キャベツ、牛乳');for(let i=0;i<4;i++)await p.locator('#list .tick').first().click();await p.locator('#done .tick').first().click();await p.locator('#list .tick').first().click();assert.equal(await c(),'0,0,0,0');
  await p.evaluate(()=>{const b=document.getElementById('finish');b.click();b.click()});assert.equal(await c(),'4,1,1,1');await p.locator('#wear [data-x]').click();await p.click('#undoTrip');assert.equal(await c(),'0,0,0,0');await p.click('#finish');assert.equal(await c(),'4,1,1,1');assert.equal((await data(p)).rewards.stamps,1)},{at:DAY});
 test('隠しミッション: 未達成は気配なし。なでて届いても画面は開かない',async({p})=>{await p.click('#wearB');assert.equal(await p.locator('#wardrobe button').count(),13);assert.match(await p.textContent('#wearN'),/0 \/ 12/);assert.doesNotMatch(await p.content(),/ひみつ/);await p.click('#wear [data-x]');
- for(let i=0;i<7;i++)await p.click('#pet');assert.deepEqual(await owned(p),['cuddle']);assert.equal(await p.locator('dialog[open]').count(),0);assert.match(await p.textContent('#tip'),/届いたよ/);assert.equal((await data(p)).rewards.counts.pats,7);await p.click('#tip .main');assert.match(await p.textContent('#wearS'),/達成cuddle/);assert.match(await p.textContent('#wearN'),/1 \/ 13/);await p.click('#wear [data-x]');assert.deepEqual((await data(p)).rewards.unseen,[])},{cat:missions,at:DAY});
-test('隠しミッション: 同時に達成したらまとめて案内。取消しても残り、二重に付かない',async({p})=>{const l='食パン、クロワッサン、りんご、バナナ、キャベツ、トマト';await add(p,l);for(let i=0;i<6;i++)await p.locator('#list .tick').first().click();await p.click('#finish');assert.match(await p.textContent('#wearT'),/5 つ/);assert.deepEqual(await owned(p),['apple','carrot','explorer','flower','toast']);await shot(p,'40-many');await p.click('#wear [data-x]');await p.click('#undoTrip');assert.equal((await owned(p)).length,5);await p.click('#finish');assert.equal(await p.locator('#wear[open]').count(),0);assert.deepEqual((await data(p)).rewards.unseen,[])},{cat:missions,at:DAY});
+ for(let i=0;i<7;i++)await p.click('#pet');assert.deepEqual(await owned(p),['cuddle']);assert.equal(await p.locator('dialog[open]').count(),0);assert.match(await p.textContent('#tip'),/届いたよ/);assert.equal((await data(p)).rewards.counts.pats,7);await p.click('#tip .main');assert.match(await p.textContent('#wearS'),/達成cuddle/);assert.match(await p.textContent('#wearN'),/1 \/ 13/);await closeWear(p);assert.deepEqual((await data(p)).rewards.unseen,[])},{cat:missions,at:DAY});
+test('隠しミッション: 同時に達成したらまとめて案内。取消しても残り、二重に付かない',async({p})=>{const l='食パン、クロワッサン、りんご、バナナ、キャベツ、トマト';await add(p,l);for(let i=0;i<6;i++)await p.locator('#list .tick').first().click();await p.click('#finish');assert.match(await p.textContent('#wearT'),/5 つ/);assert.deepEqual(await owned(p),['apple','carrot','explorer','flower','toast']);await shot(p,'40-many');await closeWear(p);await p.click('#undoTrip');assert.equal((await owned(p)).length,5);await p.click('#finish');assert.equal(await p.locator('#wear[open]').count(),0);assert.deepEqual((await data(p)).rewards.unseen,[])},{cat:missions,at:DAY});
 test('隠しミッション: 40回目で「王さま」と12着そろえた衣装が同時に届く',async({p})=>{await trip(p);assert.deepEqual((await owned(p)).filter(x=>x==='king'||x==='gold'),['gold','king']);assert.equal((await data(p)).rewards.unseen.length,2)},{cat:missions,at:DAY,store:{[KEY]:seed({stamps:39,owned:Object.fromEntries([...stampOnly().items.slice(0,11).map(i=>i.id),'clerk'].map(k=>[k,{at:'',by:'stamp'}]))})}});
 for(const[at,want]of[['2027-01-14T23:59:59+09:00',[]],['2027-01-15T00:00:00+09:00',['sleepy']],['2027-01-15T04:59:59+09:00',['sleepy']],['2027-01-15T05:00:00+09:00',[]]])test('隠しミッション: 深夜の境目 '+at.slice(11,19),async({p})=>{await p.waitForTimeout(100);assert.deepEqual(await owned(p),want)},{cat:missions,at});
 test('隠しミッション: 更新前からの記録で満たしていれば届く。復元しても増えない',async({p})=>{assert.deepEqual((await owned(p)).filter(x=>MIS[x]),['clerk','cuddle']);assert.ok((await data(p)).rewards.unseen.includes('clerk'));const x=await p.evaluate(()=>Store.exportText('1'));await p.evaluate(x=>putBack(Store.readBackup(x).data),x);const d=await data(p);assert.deepEqual(d.rewards.counts,{pats:9});assert.equal(d.rewards.stamps,3)},{cat:missions,at:DAY,store:{[KEY]:seed({stamps:3,counts:{pats:9}})}});
@@ -233,13 +239,13 @@ for(const half of[0,1])test(`本番の衣装: 1つ手前では届かず、条件
   const was=await owned(p);if(at){assert.ok(was.includes(id));await p.click('#wearB')}else{assert.ok(!was.includes(id),id);if(buy){await trip(p,buy);await p.waitForSelector('#wear[open]')}else{await p.click('#pet');await p.click('#tip .main')}}
   assert.ok((await owned(p)).includes(id),id);const o=WARD().items.find(i=>i.id===id);await p.click(`#wardrobe [data-o=${id}]`);assert.equal(await p.evaluate(()=>document.getElementById('wearS').textContent.replace(/\s/g,'').includes(outfit(sel).message.ja.replace(/\s/g,''))),true);assert.ok(await p.locator('#wardrobe').getByText(o.name).count());if(at)await p.clock.setFixedTime(new Date(DAY))}},{real:1,at:DAY});
 test('黄金ボリと王さまが同時に届いたら、黄金ボリを最初に見せる。件数とNEWは2つとも出す',async({p})=>{await trip(p);await p.waitForSelector('#wear[open]');const d=await data(p);assert.deepEqual(d.rewards.unseen,['king','gold']);assert.match(await p.textContent('#wearT'),/2 つ届いたよ/);assert.match(await p.textContent('#wearS'),/黄金ボリ[\s\S]*12着そろったよ/);
- assert.deepEqual(await p.evaluate(()=>[...document.querySelectorAll('#wardrobe .new')].map(e=>e.parentElement.dataset.o)),['king','gold']);await shot(p,'61-gold');await p.click('#wearGo');assert.equal((await data(p)).rewards.wear,'gold');await p.click('#wear [data-x]');assert.deepEqual((await data(p)).rewards.unseen,[])},
+ assert.deepEqual(await p.evaluate(()=>[...document.querySelectorAll('#wardrobe .new')].map(e=>e.parentElement.dataset.o)),['king','gold']);await shot(p,'61-gold');await p.click('#wearGo');assert.equal((await data(p)).rewards.wear,'gold');await closeWear(p);assert.deepEqual((await data(p)).rewards.unseen,[])},
  {real:1,at:DAY,store:{[KEY]:JSON.stringify({...JSON.parse(seed({stamps:39,owned:own([...stampIds().filter(k=>k!=='king'),'clerk'])})),settings:{lang:'ja',backupStamps:39}})}});
 for(const[w,l,dark]of[[320,'ja',0],[320,'ko',1],[390,'ja',1]])test(`着せ替えの×: どこまで送っても右上にあり、題名と重ならない。下のボタンと背景でも閉じる(${w} ${l})`,async({p})=>{await p.setViewportSize({width:w,height:w===320?568:664});if(l==='ko'){await p.click('#menuB');await p.click('#lang');if(await p.locator('#menu[open]').count())await p.keyboard.press('Escape')}
  const shut=async()=>assert.equal(await p.locator('dialog[open]').count(),0);await trip(p);await p.waitForSelector('#wear[open]');await p.waitForTimeout(300);await shot(p,`62-x-${w}-${l}`);
  const box=()=>p.evaluate(()=>{const x=document.getElementById('wearX').getBoundingClientRect(),d=document.getElementById('wear').getBoundingClientRect(),g=document.createRange();g.selectNodeContents(document.getElementById('wearT'));const h=g.getBoundingClientRect();return{size:Math.min(x.width,x.height),right:d.right-x.right,top:x.top-d.top,hit:h.right>x.left&&h.bottom>x.top,front:!!document.elementFromPoint(x.left+22,x.top+22)?.closest('#wearX')}});
  const a=await box();assert.ok(a.size>=44&&a.right<=12&&a.top<=12&&!a.hit&&a.front,JSON.stringify(a));await p.evaluate(()=>{document.getElementById('wear').scrollTop=9999});assert.deepEqual(await box(),a);assert.equal(await p.getAttribute('#wearX','aria-label'),l==='ko'?'닫기':'閉じる');
- await p.click('#wearX');await shut();assert.deepEqual((await data(p)).rewards.unseen,[]);await p.click('#wearB');await p.click('#wear [data-x]');await shut();await p.click('#wearB');await p.mouse.click(w/2,10);await shut()},{real:1,dark,at:DAY,store:{[KEY]:JSON.stringify({...JSON.parse(seed({stamps:39,owned:own([...stampIds().filter(k=>k!=='king'),'clerk'])})),settings:{lang:'ja',backupStamps:39}})}});
+ await closeWear(p,'#wearX');await shut();assert.deepEqual((await data(p)).rewards.unseen,[]);await p.click('#wearB');await closeWear(p);await shut();await p.click('#wearB');await p.mouse.click(w/2,10);await shut()},{real:1,dark,at:DAY,store:{[KEY]:JSON.stringify({...JSON.parse(seed({stamps:39,owned:own([...stampIds().filter(k=>k!=='king'),'clerk'])})),settings:{lang:'ja',backupStamps:39}})}});
 test('追加したときの画面送り: 見えていれば動かさず、動かすなら商品を見せてボリを途中で切らない',async({p})=>{const at=()=>p.evaluate(()=>{const H=document.querySelector('header').getBoundingClientRect().bottom,s=document.getElementById('scene').getBoundingClientRect(),e=[...document.querySelectorAll('.flash')].at(-1).getBoundingClientRect(),t=document.getElementById('toast');return{y:scrollY,cut:s.top<H-1&&s.bottom>H+1,seen:e.top>=H-1&&e.bottom<=(t.hidden?innerHeight:t.getBoundingClientRect().top)}});
  await add(p,'りんご');let a=await at();assert.deepEqual(a,{y:0,cut:false,seen:true});await add(p,'牛乳、食パン、鶏むね肉、塩、チョコ、麦茶、アイス、目薬、洗剤');a=await at();assert.ok(a.y>0&&a.seen&&!a.cut,JSON.stringify(a));await shot(p,'63-many');await add(p,'キャベツ');a=await at();assert.ok(a.seen&&!a.cut,JSON.stringify(a))});
 const everything=()=>({[KEY]:seed({stamps:60,owned:own([...stampIds(),...secrets().map(i=>i.id)]),counts:{pats:500}})});
@@ -249,6 +255,49 @@ for(const l of['ja','ko'])test(`本番の衣装: 達成メッセージが幅320�
 test('本番の衣装と表情: 全衣装×4表情が読め、本体→顔→衣装の順に重なる',async({p})=>{const bad=await p.evaluate(async()=>{const B=[],d=document.createElement('div');document.body.append(d);for(const o of[null,...CAT.items])for(const f of['please','shy','yum','love']){d.innerHTML=pup('idle',o,100,f);const m=[...d.querySelectorAll('img')];await Promise.all(m.map(x=>x.decode().catch(()=>B.push(x.src))));const want=[CAT.base.idle,CAT.faces[f],...(o?[o.layers.idle]:[])];if(m.map(x=>x.getAttribute('src')).join()!==want.join()||m.some(x=>x.naturalWidth!==504))B.push((o?.id||'')+f)}for(const o of CAT.items)for(const q of['nap','jump','cheer']){d.innerHTML=pup(q,o,100);await Promise.all([...d.querySelectorAll('img')].map(x=>x.decode().catch(()=>B.push(x.src))))}d.remove();return B});assert.deepEqual(bad,[])},{real:1,at:DAY});
 test('公開版のアプリに新しい衣装の定義だけが先に届いても、壊れず、ミッションの存在も見えない',async({p,w})=>{await p.waitForFunction(()=>trusted&&CAT.items.length===23);await p.click('#wearB');assert.equal(await p.locator('#wardrobe button').count(),13);assert.match(await p.textContent('#wearN'),/ 12/);await p.click('#wear [data-x]');await trip(p,'食パン');const d=await data(p);assert.deepEqual(Object.keys(d.rewards.owned),['flower']);for(const i of secrets())assert.ok(!(await p.evaluate(()=>document.body.innerText)).includes(i.name))},
  {over:f=>/^(wardrobe\.json|bori\/)/.test(f)?undefined:live(f),old:1,talk:1,at:DAY});
+
+test('一括削除は未購入だけ。取消で数量、順番、カゴを復元',async({p})=>{
+ await add(p,'牛乳 2,食パン,りんご,チーズ');await p.getByRole('checkbox',{name:'チーズ'}).click();
+ const before=await data(p);await p.click('#pickStart');assert.equal(await p.locator('#list .tick').count(),3);
+ assert.ok(await p.isDisabled('#pickDelete'));await p.click('#pickAll');await p.click('#pickAll');assert.ok(await p.isDisabled('#pickCart'));
+ await p.getByRole('checkbox',{name:/牛乳/}).click();await p.getByRole('checkbox',{name:'食パン'}).click();
+ await p.click('#pickDelete');const d=await data(p);assert.deepEqual(d.shopping.items.map(i=>i.name),['りんご','チーズ']);
+ assert.deepEqual(d.rewards,before.rewards);assert.deepEqual(d.shopping.hist,before.shopping.hist);
+ await p.click('#toast button');assert.deepEqual((await data(p)).shopping,before.shopping);
+});
+test('一括でカゴに入れても完了するまで集計しない',async({p})=>{
+ await add(p,'牛乳,にんじん,食パン');const before=await data(p);
+ for(let i=0;i<2;i++){
+  await p.click('#pickStart');await p.click('#pickAll');await p.click('#pickCart');
+  assert.equal(await p.locator('#done li').count(),3);assert.deepEqual((await data(p)).rewards,before.rewards);
+  if(!i){await p.click('#toast button');assert.deepEqual((await data(p)).shopping,before.shopping)}
+ }
+ await p.click('#finish');let d=await data(p);assert.equal(d.rewards.stamps,1);assert.equal(d.rewards.counts.bread,1);assert.equal(d.rewards.counts.veg,1);
+});
+test('一括選択の取消と全削除、韓国語と長いリスト',async({p})=>{
+ await p.setViewportSize({width:320,height:568});if(await p.getAttribute('html','lang')!=='ko'){await p.click('#menuB');await p.click('#lang')}
+ await add(p,Array.from({length:26},(_,i)=>'사과'+i+'번').join(','));const d=await data(p);
+ await p.click('#pickStart');await p.click('#pickAll');await p.click('#pickCancel');assert.deepEqual((await data(p)).shopping,d.shopping);
+ await p.click('#pickStart');await p.click('#pickAll');assert.equal(await p.textContent('#pickDelete'),'26개 삭제');
+ await p.locator('#list .tick').last().scrollIntoViewIfNeeded();assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&document.querySelector('#list li:last-child').getBoundingClientRect().bottom<=document.querySelector('#pickActions').getBoundingClientRect().top));
+ await p.click('#pickDelete');assert.equal((await data(p)).shopping.items.length,0);await p.click('#toast button');assert.deepEqual((await data(p)).shopping,d.shopping);
+});
+test('一括操作の取消で後の変更を巻き戻さない',async({p})=>{
+ await add(p,'牛乳,食パン');await p.click('#pickStart');await p.click('#pickAll');await p.click('#pickDelete');
+ await p.evaluate(()=>Store.update(d=>{d.shopping.items.push({id:'other',name:'りんご',qty:'',done:false})}));
+ await p.click('#toast button');assert.deepEqual((await data(p)).shopping.items.map(i=>i.name),['りんご']);
+});
+test('一括選択中に別画面で変更された商品は消さない',async({p})=>{
+ await add(p,'食パン,牛乳');await p.click('#pickStart');await p.click('#pickAll');
+ await p.evaluate(()=>{const d=JSON.parse(localStorage.getItem(Store.KEY));d.shopping.items[0].qty='5';localStorage.setItem(Store.KEY,JSON.stringify(d))});
+ await p.click('#pickDelete');assert.equal((await data(p)).shopping.items[0].qty,'5');assert.equal(await p.locator('#list li').count(),2);
+});
+test('一括削除の保存失敗時は選択を保ち再試行できる',async({p})=>{
+ await add(p,'食パン,牛乳');await p.click('#pickStart');await p.click('#pickAll');
+ await p.evaluate(()=>{const orig=Storage.prototype.setItem;Storage.prototype.setItem=function(){throw new Error('full')};window.writeAgain=()=>Storage.prototype.setItem=orig});
+ await p.click('#pickDelete');assert.equal((await data(p)).shopping.items.length,2);assert.equal(await p.locator('li.picked').count(),2);
+ await p.evaluate(()=>writeAgain());await p.click('#toast button');assert.equal((await data(p)).shopping.items.length,0)
+});
 
 (async()=>{const b=await chromium.launch();let bad=0;const run=async([n,f,o])=>{const w=await site(),all=[];let p0;if(!o.real)w.over['wardrobe.json']=JSON.stringify(o.cat?o.cat():stampOnly());if(!o.talk)w.over['lines.js']=HUSH;if(o.over){w.over['*']=o.over;if(o.old)delete w.over['wardrobe.json']}if(o.html)w.over['index.html']=o.html(fs.readFileSync(path.join(R,'index.html'),'utf8'));const ctx=async()=>{const c=await b.newContext({...devices['iPhone 13'],defaultBrowserType:undefined,deviceScaleFactor:1,locale:'ja-JP',timezoneId:'Asia/Tokyo',colorScheme:o.dark?'dark':'light',serviceWorkers:o.sw?'allow':'block'});all.push(c);return c},errs=[];
   try{const c=await ctx(),p=p0=await c.newPage();p.setDefaultTimeout(5000);p.on('pageerror',e=>errs.push(e.message));if(o.safari)await p.addInitScript(()=>Object.defineProperty(navigator,'standalone',{value:false}));if(o.store)await p.addInitScript(s=>{if(!sessionStorage.s){sessionStorage.s=1;for(const k in s)localStorage.setItem(k,s[k])}},o.store);

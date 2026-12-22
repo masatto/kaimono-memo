@@ -34,15 +34,93 @@ const show=e=>{const v=visualViewport,at=()=>e.getBoundingClientRect(),top=$('ad
  if(seen())return;const r=at(),min=scrollY+r.bottom-end,max=scrollY+r.top-top,past=scrollY+$('scene').getBoundingClientRect().bottom-top;let y=r.top<top?max-60:min+60;
  if(y<past)y=min<=0?0:max>=past?past:y;scrollTo(0,Math.min(y,max));if(!seen())e.scrollIntoView({block:'center'})}; // キーボードなどで足りないときは、これまでどおり中央へ
 
+// 選択は画面内だけ。カゴの中身や、選択開始後に変更されたリストには触れない。
+let picking=null;
+const listKey=s=>JSON.stringify([s.tripId,s.items]);
+function syncPick(){
+ const n=picking.ids.size;
+ $('title').textContent=t('pickCount',n);
+ $('pickAll').textContent=t(n===picking.total?'pickNone':'pickAll');
+ $('pickDelete').textContent=n?t('pickDelete',n):t('pickZero');
+ $('pickDelete').disabled=$('pickCart').disabled=!n;
+}
+function paintPick(li){
+ const on=picking.ids.has(li.dataset.id);
+ li.classList.toggle('picked',on);
+ li.querySelector('.tick').setAttribute('aria-checked',String(on));
+}
+function exitPick(){
+ picking=null;
+ document.body.classList.remove('picking');
+ $('toast').hidden=true;
+}
+function stalePick(){
+ exitPick();Store.reload();paint();render();toast(t('pickChanged'));
+}
+$('pickStart').onclick=()=>{
+ const todo=sh().items.filter(i=>!i.done);
+ if(!todo.length)return;
+ picking={key:listKey(sh()),total:todo.length,ids:new Set()};
+ $('q').blur();$('toast').hidden=true;document.body.classList.add('picking');
+ render();scrollTo(0,0);$('pickAll').focus({preventScroll:true});
+};
+$('pickCancel').onclick=()=>{
+ exitPick();render();scrollTo(0,0);$('pickStart').focus({preventScroll:true});
+};
+$('pickAll').onclick=()=>{
+ const ids=picking.ids;
+ if(ids.size===picking.total)ids.clear();
+ else for(const item of sh().items)if(!item.done)ids.add(item.id);
+ document.querySelectorAll('#list li').forEach(paintPick);syncPick();
+};
+function commitPick(cart){
+ const session=picking;
+ if(!session?.ids.size)return;
+ const ids=new Set(session.ids);
+ let previous,after;
+ const ok=act(d=>{
+  const s=d.shopping;
+  if(listKey(s)!==session.key)return false;
+  previous=structuredClone(s.items);
+  if(cart){for(const item of s.items)if(!item.done&&ids.has(item.id))item.done=true}
+  else s.items=s.items.filter(item=>item.done||!ids.has(item.id));
+  after=listKey(s);
+ },{edit:1,again:()=>{if(picking===session&&ids.size===session.ids.size&&[...ids].every(id=>session.ids.has(id)))commitPick(cart)}});
+ if(!ok){if(after===undefined&&listKey(Store.reload().shopping)!==session.key)stalePick();return}
+ exitPick();render();scrollTo(0,0);
+ if(cart)react(sh().items.every(i=>i.done)?'all':'check');
+ function restore(){
+  let changed=false;
+  if(act(d=>{
+   if(listKey(d.shopping)!==after){changed=true;return false}
+   d.shopping.items=previous;
+  },{edit:1,again:restore}))toast(t('undone'));
+  else if(changed)stalePick();
+ }
+ toast(t(cart?'pickMoved':'pickDeleted',ids.size),{label:t('undo'),run:restore});
+}
+$('pickDelete').onclick=()=>commitPick(false);
+$('pickCart').onclick=()=>commitPick(true);
+
 const row=i=>{const b=el('button',{className:'tick'},el('div',{className:'box'},icon('M5 12.5l4.5 4.5L19 7.5')),el('span',{textContent:i.name}));
  if(i.qty)b.append(el('b',{textContent:i.qty}));b.setAttribute('role','checkbox');b.setAttribute('aria-checked',i.done);
  b.onclick=()=>{const back=keep();let on;if(!act(d=>{const x=d.shopping.items.find(x=>x.id===i.id);if(!x)return false;on=x.done=!i.done},{edit:1,again:()=>b.onclick()}))return;
   if(on){toast(t('toCart',i.name),{...back,face:1});const left=sh().items.filter(x=>!x.done).length;react(!left?'all':left===1?'last1':'check',i.name)}else $('toast').hidden=true};
  const e=el('button',{className:'edit',onclick:()=>openEdit(i)},icon('M4 20l1-4L16 5l3 3L8 19zM13 8l3 3'));e.setAttribute('aria-label',t('editA',i.name));
- const li=el('li',{className:i.done?'done':''},b,e);li.dataset.id=i.id;return li};
+ const li=el('li',{className:i.done?'done':''},b,e);li.dataset.id=i.id;
+ if(picking&&!i.done){
+  paintPick(li);
+  b.onclick=()=>{if(!picking)return;const ids=picking.ids;
+   if(ids.has(i.id))ids.delete(i.id);else ids.add(i.id);
+   paintPick(li);syncPick()};
+ }
+ return li};
 const usual=()=>[...sh().hist].sort((a,b)=>b.n-a.n);
 const render=()=>{const s=sh(),todo=s.items.filter(i=>!i.done),done=s.items.filter(i=>i.done),l=Store.state.lastTrip;
  $('title').textContent=todo.length?t('left',todo.length):t(done.length?'all':'app');
+ $('pickStart').hidden=!todo.length;
+ if(picking&&picking.key!==listKey(s))exitPick();
+ if(picking)syncPick();
  const byAisle=new Map();
  for(const item of todo){const id=guess(item.name);if(!byAisle.has(id))byAisle.set(id,[]);byAisle.get(id).push(item)}
  $('list').replaceChildren(...order().flatMap(id=>{const g=byAisle.get(id)||[];if(!g.length)return[];
@@ -134,7 +212,7 @@ const rescue=code=>{const n=code==='newer';$('resH').textContent=t(n?'resNew':'r
 const boot=Store.init({getItem:k=>localStorage.getItem(k),setItem:(k,v)=>localStorage.setItem(k,v)});
 if(boot==='new')first();else{paint();render()}
 if(boot==='broken'||boot==='newer'){if(/^ko/i.test(navigator.language)){Store.state.settings.lang='ko';paint();render()}rescue(boot)}
-addEventListener('storage',e=>{if(e.key===Store.KEY){Store.reload();paint();render();loadGifts()}});
+addEventListener('storage',e=>{if(e.key===Store.KEY){Store.reload();if(picking&&picking.key!==listKey(sh())){exitPick();toast(t('pickChanged'))}paint();render();loadGifts()}});
 quiet=boot==='migrated'||boot==='unsaved';lateNight();if(boot!=='broken'&&boot!=='newer')hello();const loaded=loadCatalog();loadGifts();
 if(standalone)navigator.storage?.persist?.().catch(()=>{});
 let reg=null;const sw=self===top&&location.protocol.startsWith('http')?navigator.serviceWorker:null;
