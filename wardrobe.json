@@ -1,6 +1,6 @@
 {
  "schema": 2,
- "dataVersion": 2,
+ "dataVersion": 3,
  "base": {
   "idle": "bori/idle.82dfd1d5.webp",
   "nap": "bori/nap.20aee93f.webp",
@@ -206,7 +206,11 @@
     "jump": "bori/jump-santa.68b428fc.webp",
     "cheer": "bori/cheer-santa.118736b0.webp"
    },
-   "order": 130
+   "order": 130,
+   "message": {
+    "ja": "メリークリスマス！🎄\n今日もお買い物お疲れさま！\nこれからもボリと一緒に楽しくお買い物しようね🐶❤️",
+    "ko": "메리 크리스마스! 🎄\n오늘도 장보느라 고생했어!\n앞으로도 보리랑 즐겁게 장보자 🐶❤️"
+   }
   }
  ]
 }
