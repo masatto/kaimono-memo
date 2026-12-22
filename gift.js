@@ -44,7 +44,7 @@ const takeGift=async text=>{if(taking)return;const say=(k,...v)=>{$('gMsg').text
   if(rw().gifts[id].opened){showing=id;drawGift();giftPage('gShow')}else showBox(id)
  }catch(e){say({missing:'gMissing',net:'gNet',broken:'gBroken',save:'gSave'}[e.code]||'gBroken')}finally{taking=false;$('gGo').disabled=false}};
 const drawGift=()=>{const k='gift-'+showing,o=giftOutfit(k);if(!o)return;$('gName').textContent=t('got',outName(o));$('gWear').innerHTML=pup('cheer',o,190);
- $('gText').replaceChildren(...lines(o.message?.[ko()?'ko':'ja']||''));$('gNote').hidden=!!o.layers;const on=rw().wear===k;$('gNow').hidden=on;$('gLater').textContent=t(on?'close':'gLater')};
+ const m=o.message?.[ko()?'ko':'ja']||'';$('gText').replaceChildren(...lines(m));$('gText').className=m.length>90?'long':'';$('gNote').hidden=!!o.layers;const on=rw().wear===k;$('gNow').hidden=on;$('gLater').textContent=t(on?'close':'gLater')};
 // 中身を見せた時点で「開けた」と記録する。途中で閉じたら、次は箱からやり直せる
 const reveal=()=>{clearTimeout(popping);popping=0;const id=showing,k='gift-'+id;
  if(!act(d=>{const g=d.rewards.gifts[id];if(!g)return false;g.opened=true;d.rewards.owned[k]??={at:new Date().toISOString(),by:'gift'}},{again:reveal})){$('gTap').classList.remove('pop');return}
@@ -55,4 +55,5 @@ $('gFormF').onsubmit=e=>{e.preventDefault();takeGift($('gCode').value)};
 $('gRead').onclick=()=>giftPage('gLetter');
 $('gNow').onclick=()=>{const k='gift-'+showing;if(act(d=>{d.rewards.wear=k},{again:()=>$('gNow').onclick()})){$('gift').close();drawPet('sTada')}};
 $('gLater').onclick=()=>$('gift').close();
+$('wearL').onclick=()=>{const id=sel.slice(5);$('wear').close();showing=id;drawGift();giftPage('gLetter')};
 $('gOpen').onclick=()=>{$('wear').close();openGift()};

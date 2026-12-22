@@ -10,7 +10,7 @@ const id=async code=>[...await derive(code,'id',128)].map(b=>b.toString(16).padS
 const aad=i=>E.encode(MAGIC+i);
 const text=(x,n)=>typeof x==='string'&&!!x.trim()&&x.length<=n;
 const problems=p=>{const o=[];if(!obj(p)||p.v!==1)return['形式が正しくありません'];
- if(!text(p.name,40)||!text(p.names?.ko,40))o.push('日本語名と韓国語名が必要です');if(!text(p.message?.ja,1000)||!text(p.message?.ko,1000))o.push('日本語と韓国語のメッセージが必要です');
+ if(!text(p.name,40)||!text(p.names?.ko,40))o.push('日本語名と韓国語名が必要です');if(!text(p.message?.ja,3000)||!text(p.message?.ko,3000))o.push('日本語と韓国語のメッセージが必要です(それぞれ3000文字まで)');
  for(const k of POSES)if(!/^UklGR[A-Za-z0-9+/]+=*$/.test(p.images?.[k]||''))o.push(k+' の画像(WebP)がありません');return o};
 return{POSES,BLOCK,MAGIC,id,problems,
  // 32種の文字を20個 = 100ビット。256は32で割り切れるので偏らない
