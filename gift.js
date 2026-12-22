@@ -53,7 +53,7 @@ $('gTap').onclick=()=>{if(popping||matchMedia('(prefers-reduced-motion: reduce)'
 $('gift').onclose=()=>{clearTimeout(popping);popping=0;showing=null;drawPet()};
 $('gFormF').onsubmit=e=>{e.preventDefault();takeGift($('gCode').value)};
 $('gRead').onclick=()=>giftPage('gLetter');
-$('gNow').onclick=()=>{const k='gift-'+showing;if(act(d=>{d.rewards.wear=k},{again:()=>$('gNow').onclick()})){$('gift').close();drawPet('sTada')}};
+$('gNow').onclick=()=>{const k='gift-'+showing;if(act(d=>{d.rewards.wear=k},{again:()=>$('gNow').onclick()})){$('gift').close();react('wear')}};
 $('gLater').onclick=()=>$('gift').close();
 $('wearL').onclick=()=>{const id=sel.slice(5);$('wear').close();showing=id;drawGift();giftPage('gLetter')};
 $('gOpen').onclick=()=>{$('wear').close();openGift()};

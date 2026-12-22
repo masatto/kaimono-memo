@@ -26,12 +26,14 @@ const addText=(text,again)=>{const back=keep(),P=text.split(/[\n\r、,,]+/).map(
    if(same){if(p.qty)same.qty=p.qty;last=same.id;continue}
    const h=s.hist.find(h=>norm(h.name)===k);h?h.n++:s.hist.push({name:p.name,n:1});last=Store.newId();s.items.push({id:last,...p,done:false});n++}},{edit:1,again}))return false;
  if(n>1)toast(t('added',n),back);else if(!n)toast(t('dup'));
+ // まとめて追加したときも、反応は1回だけ
+ if(n>1)react('add');else if(n){const x=sh().items.find(i=>i.id===last).name;react({bread:'addBread',snack:'addSnack',fruit:'addFruit',veg:'addVeg'}[kind(x)]||'add',x)}
  const e=[...document.querySelectorAll('#list li')].find(e=>e.dataset.id===last);if(e){e.classList.add('flash');e.scrollIntoView({block:'center'})}return true};
 
 const row=i=>{const b=el('button',{className:'tick'},el('div',{className:'box'},icon('M5 12.5l4.5 4.5L19 7.5')),el('span',{textContent:i.name}));
  if(i.qty)b.append(el('b',{textContent:i.qty}));b.setAttribute('role','checkbox');b.setAttribute('aria-checked',i.done);
  b.onclick=()=>{const back=keep();let on;if(!act(d=>{const x=d.shopping.items.find(x=>x.id===i.id);if(!x)return false;on=x.done=!i.done},{edit:1,again:()=>b.onclick()}))return;
-  if(on){toast(t('toCart',i.name),{...back,face:1});sh().items.some(x=>!x.done)?drawPet('sGet',i.name):drawPet('sAll')}else $('toast').hidden=true};
+  if(on){toast(t('toCart',i.name),{...back,face:1});const left=sh().items.filter(x=>!x.done).length;react(!left?'all':left===1?'last1':'check',i.name)}else $('toast').hidden=true};
  const e=el('button',{className:'edit',onclick:()=>openEdit(i)},icon('M4 20l1-4L16 5l3 3L8 19zM13 8l3 3'));e.setAttribute('aria-label',t('editA',i.name));
  const li=el('li',{className:i.done?'done':''},b,e);li.dataset.id=i.id;return li};
 const usual=()=>[...sh().hist].sort((a,b)=>b.n-a.n);
@@ -48,7 +50,7 @@ const render=()=>{const s=sh(),todo=s.items.filter(i=>!i.done),done=s.items.filt
 // --- 買い物の完了と取消 ---
 $('finish').onclick=()=>{const id=$('finish').dataset.trip;let got;
  if(!act(d=>{if(!Store.finish(d,id,tally))return false;got=grant(d)},{again:()=>$('finish').onclick()}))return;
- $('toast').hidden=true;drawPet('sBye');if(got)openWear();else toast(t('byeN',rw().stamps),{label:t('undo'),run:undoTrip,face:1})};
+ $('toast').hidden=true;react('finish');if(got)openWear();else toast(t('byeN',rw().stamps),{label:t('undo'),run:undoTrip,face:1})};
 const undoTrip=()=>{const id=Store.state.lastTrip?.id;if(act(d=>Store.undoFinish(d,id),{again:undoTrip}))toast(t('undone'))};
 $('undoTrip').onclick=undoTrip;
 
@@ -113,7 +115,7 @@ $('copy').onclick=async()=>{$('menu').close();const text=order().flatMap(id=>sh(
  if(!text)return toast(t('none'));try{await navigator.clipboard.writeText(text);toast(t('copied'))}catch{toast(t('nocopy'))}};
 $('pet').onclick=pat;$('wearB').onclick=openWear;$('menuB').onclick=()=>$('menu').showModal();$('pasteB').onclick=()=>$('paste').showModal();
 $('wearGo').onclick=()=>{const id=sel;if(act(d=>{d.rewards.wear=id},{again:()=>$('wearGo').onclick()}))drawWear()};
-$('wear').onclose=()=>{const seen=fresh;fresh=[];if(seen.length)act(d=>{d.rewards.unseen=d.rewards.unseen.filter(x=>!seen.includes(x))});drawPet(seen.length?'sTada':undefined)};
+$('wear').onclose=()=>{const seen=fresh;fresh=[];if(seen.length)act(d=>{d.rewards.unseen=d.rewards.unseen.filter(x=>!seen.includes(x))});if(rw().wear&&rw().wear!==wore)react('wear');else drawPet()};
 // 画面を閉じたら、その中に出していたお知らせを外へ戻す
 document.addEventListener('close',e=>{if(e.target.contains?.($('toast')))document.body.append($('toast'))},true);
 for(const d of document.querySelectorAll('dialog:not(#rescue)'))d.onclick=e=>{if(e.target===d||e.target.closest('[data-x]'))d.close()};
@@ -127,7 +129,7 @@ const boot=Store.init({getItem:k=>localStorage.getItem(k),setItem:(k,v)=>localSt
 if(boot==='new')first();else{paint();render()}
 if(boot==='broken'||boot==='newer'){if(/^ko/i.test(navigator.language)){Store.state.settings.lang='ko';paint();render()}rescue(boot)}
 addEventListener('storage',e=>{if(e.key===Store.KEY){Store.reload();paint();render();loadGifts()}});
-quiet=boot==='migrated'||boot==='unsaved';lateNight();const loaded=loadCatalog();loadGifts();
+quiet=boot==='migrated'||boot==='unsaved';lateNight();if(boot!=='broken'&&boot!=='newer')hello();const loaded=loadCatalog();loadGifts();
 if(standalone)navigator.storage?.persist?.().catch(()=>{});
 let reg=null;const sw=self===top&&location.protocol.startsWith('http')?navigator.serviceWorker:null;
 if(sw){const had=!!sw.controller;
@@ -137,6 +139,7 @@ if(sw){const had=!!sw.controller;
 loaded.then(refresh);
 // ホーム画面のアプリは裏で残り続けるので、戻ってきたときにも確かめる
 addEventListener('online',()=>{refresh();loadGifts()});
-let checked=Date.now();document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible')return;Store.reload();lateNight();claim();render();loadGifts();if(Date.now()-checked>6e4){checked=Date.now();reg?.update().catch(()=>{});refresh()}});
+let checked=Date.now(),left=0;document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible'){left=Date.now();return}Store.reload();lateNight();claim();render();loadGifts();if(left&&Date.now()-left>18e5)hello(); // 30分以上たって戻ってきたら、あいさつする
+ if(Date.now()-checked>6e4){checked=Date.now();reg?.update().catch(()=>{});refresh()}});
 try{const q=sessionStorage.getItem('kaimono:q');if(q){$('q').value=q;sessionStorage.removeItem('kaimono:q')}}catch{}
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({q:$('q').value,b:$('bulk').value}));hot?.ready?.(d=>{if(d?.q)$('q').value=d.q;if(d?.b)$('bulk').value=d.b});

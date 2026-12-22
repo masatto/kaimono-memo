@@ -4,16 +4,33 @@ let CAT=null,trusted=false,sel=null,fresh=[],calm;
 const rw=()=>Store.state.rewards,outfit=id=>id?.startsWith('gift-')?giftOutfit(id):CAT?.items.find(i=>i.id===id),outName=i=>ko()?i.names.ko:i.name;
 const pic=f=>`<img src="${f}" alt="" width="504" height="510">`;
 // 本体に衣装を同じ枠で重ねる。知らない衣装なら本体だけを出す
-const pup=(pose,o,w)=>CAT?`<span class="pup" style="width:${w}px">${pic(CAT.base[pose])}${o?.layers?pic(o.layers[pose]):''}</span>`:'';
+const pup=(pose,o,w,face='')=>CAT?`<span class="pup${face?' f-'+face:''}" style="width:${w>0?w+'px':w}">${pic(CAT.base[pose])}${o?.layers?pic(o.layers[pose]):''}</span>`:'';
 document.addEventListener('error',e=>{if(e.target.matches?.('.pup img+img'))e.target.remove()},true);
-// line があるときは少しの間だけ喜ぶ。続けて呼ばれたら最後の1回だけにする
-const drawPet=(line,...v)=>{const a=Store.state.shopping.items,todo=a.some(i=>!i.done);
- $('say').textContent=line?t(line,...v):t(!a.length?'sHi':!todo?'sEnd':a.some(i=>i.done)?'sForget':'sGo');
- const h=pup(line?(todo?'jump':'cheer'):a.length?'idle':'nap',outfit(rw().wear),172),p=$('pet');if(p.dataset.h!==h){p.innerHTML=h;p.dataset.h=h}
- p.classList.remove('yay');if(line){void p.offsetWidth;p.classList.add('yay')}
- clearTimeout(calm);if(line)calm=setTimeout(drawPet,2600);$('dot').hidden=!rw().unseen.length};
+// --- ひとことと動き ---
+// said: いまの反応 {on, line(黙っているときは null), sig}。出すのは1つだけで、次の操作が来たら置き換える(ためない)
+let said=null,idle={},pats=[];
+const HAPPY=['check','last1','all','finish','wear'],IDLES={idleEmpty:'sHi',idleList:'sGo',idleRest:'sForget',idleDone:'sEnd'};
+const SAID='kaimono:said'; // 最後のあいさつ。開き直しても同じものを続けないためだけに使う(消えても困らない)
+const voice=(()=>{let id='';try{id=localStorage.getItem(SAID)||''}catch{}return Voice.talker(LINES,RATES,{last:Object.fromEntries(Voice.HELLO.map(k=>[k,id]))})})();
+const mood=()=>{const a=Store.state.shopping.items,todo=a.filter(i=>!i.done).length;return{todo,sig:todo+'/'+a.length+'/'+Store.state.shopping.tripId,on:!a.length?'idleEmpty':!todo?'idleDone':todo<a.length?'idleRest':'idleList'}};
+const drawPet=hop=>{const m=mood(),l=ko()?'ko':'ja';if(said&&said.sig!==m.sig)said=null; // リストが変わったら、前の反応はもう合わない
+ if(idle.on!==m.on)idle={on:m.on,line:voice.say(m.on)}; // 普段のひとことは、状態が変わったときだけ選び直す
+ const line=said?.line||idle.line,text=line?line[l]:t(IDLES[m.on]);if($('say').textContent!==text)$('say').textContent=text;
+ let pose=m.on==='idleEmpty'?'nap':'idle',face=line?.face||'';
+ if(said){if(HAPPY.includes(said.on)||!face&&!said.on.startsWith('add')){pose=m.todo||said.on.startsWith('hello')?'jump':'cheer';face=''}else pose='idle'}
+ if(face==='sleep')pose='nap';
+ const h=pup(pose,outfit(rw().wear),'100%',face),p=$('pet'),swap=p.dataset.h!==h;if(swap){p.innerHTML=h;p.dataset.h=h}
+ if(hop===true||swap)p.classList.remove('yay');if(hop===true){void p.offsetWidth;p.classList.add('yay')}
+ $('dot').hidden=!rw().unseen.length};
+const settle=ms=>{clearTimeout(calm);calm=setTimeout(()=>{said=null;drawPet()},ms)};
+// 出来事に反応する。喜ぶ動きは、しゃべらないときも出す
+const react=(on,item)=>{const line=voice.say(on,item);said=line||HAPPY.includes(on)?{on,line,sig:mood().sig,at:performance.now()}:null;drawPet(!!said);settle(on.startsWith('hello')?4000:2600)};
+const hello=()=>{react(Voice.hello(new Date().getHours()));try{if(said?.line)localStorage.setItem(SAID,said.line.id)}catch{}};
+// 3秒以内に5回なでたら「連続なで」。連打中はセリフを変えすぎず、動きだけ返す
+const patted=()=>{const n=performance.now();pats=[...pats.filter(x=>n-x<3000),n].slice(-5);const on=pats.length===5?'patMany':'pat';
+ if(said?.on===on&&n-said.at<(on==='pat'?600:2600)){drawPet(true);settle(2600)}else react(on)};
 // なでて衣装が届いても画面は開かない(連打中の押し間違いを防ぐ)。お知らせだけ出す
-const pat=()=>{const r=Store.update(d=>{d.rewards.counts.pats=(d.rewards.counts.pats||0)+1;return grant(d)||null});if(r.value)tip();drawPet('sPat'+(1+Math.floor(Math.random()*3)))};
+const pat=()=>{const r=Store.update(d=>{d.rewards.counts.pats=(d.rewards.counts.pats||0)+1;return grant(d)||null});if(r.value)tip();patted()};
 
 const LOCK='M7 11V8a5 5 0 0 1 10 0v3M5 11h14v9H5z',PAW='<svg viewBox="0 0 40 40"><ellipse cx="20" cy="27" rx="10" ry="8"/><ellipse cx="7" cy="18" rx="4" ry="5"/><ellipse cx="15" cy="10" rx="4" ry="5.5"/><ellipse cx="25" cy="10" rx="4" ry="5.5"/><ellipse cx="33" cy="18" rx="4" ry="5"/></svg>';
 const drawWear=()=>{if(!CAT)return;const r=rw(),n=r.stamps,o=outfit(sel),mine=!o||Object.hasOwn(r.owned,sel),list=[...Catalog.visible(CAT,r.owned),...giftOutfits()],yay=fresh.length&&fresh.includes(sel);
@@ -30,7 +47,8 @@ const drawWear=()=>{if(!CAT)return;const r=rw(),n=r.stamps,o=outfit(sel),mine=!o
  $('wearN').textContent=t('have',list.filter(i=>Object.hasOwn(r.owned,i.id)).length,list.length);
  const on=n?(n-1)%10+1:0;$('card').innerHTML=[...Array(10)].map((_,i)=>`<i class="${i<on?'on':''}">${PAW}</i>`).join('');$('card').setAttribute('aria-label',t('count',n));$('stampN').textContent=t('count',n);
  const nx=list.filter(i=>!Object.hasOwn(r.owned,i.id)).sort((a,b)=>Catalog.stampsFor(a)-Catalog.stampsFor(b))[0];$('next').textContent=nx?t('next',Math.max(1,Catalog.stampsFor(nx)-n),outName(nx)):t('full')};
-const openWear=()=>{if(!CAT)return;fresh=rw().unseen.filter(outfit);sel=fresh[0]??(outfit(rw().wear)?rw().wear:'');drawWear();if(!$('wear').open)$('wear').showModal();$('wear').scrollTop=0};
+let wore=''; // 着せ替え画面を開いたときに着ていた衣装
+const openWear=()=>{if(!CAT)return;if(!$('wear').open)wore=rw().wear;fresh=rw().unseen.filter(outfit);sel=fresh[0]??(outfit(rw().wear)?rw().wear:'');drawWear();if(!$('wear').open)$('wear').showModal();$('wear').scrollTop=0};
 
 // 条件を満たした衣装。画像の準備が済むまでは空(スタンプは残るので、準備ができしだい受け取れる)
 const earned=r=>CAT&&trusted?Catalog.earned(CAT,r.stamps,Date.now(),r):[];

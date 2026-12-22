@@ -1,0 +1,43 @@
+// ボリのセリフ。LINES の中身は JSON と同じ書き方(tools/import_lines.js で差し替える)
+// RATES: しゃべる割合(0〜1)。hello=あいさつ全部、food=パン・お菓子・果物・野菜の追加
+const RATES={hello:1,pat:1,patMany:1,add:.3,food:.5,check:.2,last1:1,all:1,finish:1,wear:1,idle:1};
+const LINES=[
+{"id":"hello-morning-1","on":"helloMorning","ja":"おはよ〜\nふわぁ…","ko":"좋은 아침~\n하암…"},
+{"id":"hello-morning-2","on":"helloMorning","ja":"朝ごはん、たべた?","ko":"아침 먹었어?","face":"yum"},
+{"id":"hello-day-1","on":"helloDay","ja":"きてくれた!","ko":"와 줬구나!"},
+{"id":"hello-day-2","on":"helloDay","ja":"おひるね、\nしてないよ?","ko":"낮잠 안 잤어,\n진짜야","face":"shy"},
+{"id":"hello-evening-1","on":"helloEvening","ja":"晩ごはん、なに?","ko":"저녁 뭐 먹어?","face":"yum"},
+{"id":"hello-evening-2","on":"helloEvening","ja":"おかえり!","ko":"어서 와!"},
+{"id":"hello-night-1","on":"helloNight","ja":"今日もおつかれさま","ko":"오늘도 수고했어","face":"love"},
+{"id":"hello-night-2","on":"helloNight","ja":"ゆっくりしよ〜","ko":"푹 쉬자~"},
+{"id":"hello-late-1","on":"helloLate","ja":"まだおきてるの?","ko":"아직 안 자?","face":"tilt"},
+{"id":"hello-late-2","on":"helloLate","ja":"むにゃ…\nもうねよ?","ko":"음냐…\n이제 자자?","face":"sleep"},
+{"id":"pat-1","on":"pat","ja":"えへへ","ko":"헤헤","face":"shy"},
+{"id":"pat-2","on":"pat","ja":"もっとなでて!","ko":"더 쓰다듬어 줘!","face":"please"},
+{"id":"pat-3","on":"pat","ja":"だいすき!","ko":"정말 좋아!","face":"love"},
+{"id":"pat-4","on":"pat","ja":"ほんとはね、\nずっと待ってた","ko":"사실은 말이야,\n계속 기다렸어","face":"love","rare":true},
+{"id":"pat-many-1","on":"patMany","ja":"わわっ、\nとけちゃう〜","ko":"으앗,\n녹아 버려~","face":"love"},
+{"id":"pat-many-2","on":"patMany","ja":"しあわせ…","ko":"행복해…","face":"shy"},
+{"id":"add-1","on":"add","ja":"{item}、おぼえた!","ko":"{item}, 기억했어!"},
+{"id":"add-2","on":"add","ja":"メモしたよ!","ko":"적어 뒀어!"},
+{"id":"add-3","on":"add","ja":"いっしょにさがそ!","ko":"같이 찾아보자!","face":"tilt"},
+{"id":"add-bread-1","on":"addBread","ja":"パン!\nいいにおい…","ko":"빵이다!\n냄새 좋아…","face":"yum"},
+{"id":"add-bread-2","on":"addBread","ja":"ひとくち、だめ?","ko":"한 입만, 안 돼?","face":"please"},
+{"id":"add-snack-1","on":"addSnack","ja":"おやつ!?","ko":"간식이야!?","face":"yum"},
+{"id":"add-snack-2","on":"addSnack","ja":"ぼくのぶんもある?","ko":"내 것도 있어?","face":"please"},
+{"id":"add-fruit-1","on":"addFruit","ja":"あまいのすき!","ko":"달콤한 거 좋아!","face":"yum"},
+{"id":"add-fruit-2","on":"addFruit","ja":"{item}、つやつや!","ko":"{item}, 반짝반짝!"},
+{"id":"add-veg-1","on":"addVeg","ja":"やさいも\nたべるよ、うん","ko":"채소도\n먹을 거야, 응","face":"shy"},
+{"id":"add-veg-2","on":"addVeg","ja":"げんきになるね!","ko":"건강해지겠다!"},
+{"id":"check-1","on":"check","ja":"{item} ゲット!","ko":"{item} 득템!"},
+{"id":"check-2","on":"check","ja":"カゴにぽいっ","ko":"바구니에 쏙"},
+{"id":"last1-1","on":"last1","ja":"あとひとつ!","ko":"하나 남았어!"},
+{"id":"last1-2","on":"last1","ja":"もうちょっと!","ko":"조금만 더!"},
+{"id":"all-1","on":"all","ja":"ぜんぶそろった!","ko":"다 모았다!"},
+{"id":"all-2","on":"all","ja":"かんぺき!","ko":"완벽해!"},
+{"id":"finish-1","on":"finish","ja":"おつかれさま!","ko":"수고했어!"},
+{"id":"finish-2","on":"finish","ja":"荷物、ぼくも\nもつ!(もてない)","ko":"짐, 나도\n들래! (못 듦)"},
+{"id":"wear-1","on":"wear","ja":"じゃーん!","ko":"짜잔!"},
+{"id":"wear-2","on":"wear","ja":"にあう?","ko":"어울려?"}
+];
+if(typeof module!=='undefined')module.exports={LINES,RATES};

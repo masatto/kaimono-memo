@@ -63,12 +63,13 @@ textarea{padding:12px 14px;height:190px;resize:vertical;display:block}
 dialog ul{margin-bottom:14px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
 #scene{background:var(--top)}#scene .w{display:flex;align-items:center;gap:14px;height:168px}
-#talk{flex:1;display:grid;gap:8px;justify-items:start}
-#say{justify-self:stretch;position:relative;background:var(--field);border-radius:18px;padding:12px 16px;font-weight:700;overflow-wrap:anywhere;white-space:pre-line}
+/* 吹き出しが何行になっても、帯の高さと下のボタンの位置は変えない */
+#talk{flex:1;align-self:stretch;display:grid;grid-template-rows:1fr auto;gap:8px;justify-items:start;align-items:center;padding:8px 0 12px}
+#say{justify-self:stretch;position:relative;background:var(--field);border-radius:18px;padding:10px 14px;font-weight:700;font-size:16px;line-height:1.4;overflow-wrap:anywhere;line-break:strict;white-space:pre-line;text-wrap:balance}
 #say:after{content:"";position:absolute;right:-17px;top:calc(50% - 9px);border:9px solid transparent;border-left-color:var(--field)}
 #wearB{padding:0 16px;border-radius:22px;background:light-dark(#fff8,#fff1);font-size:15px;font-weight:700;display:flex;align-items:center;gap:8px}
 .new,#dot{background:var(--red);color:light-dark(#fff,#3a1510);border-radius:9px;padding:1px 7px;font-size:13px;font-weight:700}
-#pet{flex:none;align-self:end;width:172px;margin-right:-10px}
+#pet{flex:none;align-self:end;width:clamp(124px,40vw,172px);margin-right:-10px}
 .pup{position:relative;display:block;margin:auto}.pup img{display:block;width:100%;height:auto}.pup img+img{position:absolute;inset:0}
 .yay .pup{transform-origin:50% 100%;animation:hop .4s ease-out 2}@keyframes hop{30%{transform:scale(1.05,.94)}65%{transform:scale(.97,1.06)}}
 #tip>div{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin-top:14px;padding:10px 10px 10px 16px;background:var(--cream);border-radius:16px}#tip p{flex:1 1 170px;margin:0;font-size:15px}#tip .main{width:auto;min-height:44px}#tip .no{padding:0 10px;font-size:15px;color:var(--sub)}
@@ -126,6 +127,8 @@ dialog ul{margin-bottom:14px}
 <dialog id="rescue" aria-labelledby="resT"><h3 id="resT" data-t="resT">データをうまく読めませんでした</h3><p id="resH"></p><div class="stackb"><button class="main" id="resBack" data-t="rsT">バックアップから戻す</button><button class="line" id="resPrev" data-t="rsPrev">復元する前に戻す</button><button class="line red" id="resStart" data-t="resStart">はじめから使う</button><button class="main" id="reopen" data-t="reopen">開き直す</button></div></dialog>
 <script src="data.js"></script>
 <script src="store.js"></script>
+<script src="lines.js"></script>
+<script src="voice.js"></script>
 <script src="catalog.js"></script>
 <script src="giftcode.js"></script>
 <script src="bori.js"></script>

@@ -12,6 +12,8 @@ if(!E.length){
  if(old){for(const i of old.items)if(!c.items.some(x=>x.id===i.id))E.push(`公開済みの衣装「${i.id}」は消さず、enabled:false にしてください`);
   if(JSON.stringify(old)!==JSON.stringify(c)&&c.dataVersion<=old.dataVersion)E.push(`dataVersion を ${old.dataVersion+1} 以上にしてください`)}
 }
+// --- セリフ ---
+try{E.push(...require('../voice.js').problems(require('../lines.js').LINES))}catch(e){E.push('lines.js が読めません: '+e.message)}
 // --- プレゼント: 暗号化したファイルだけが入っているか、秘密が混じっていないか(見つけた内容そのものは表示しない) ---
 const git=(...a)=>{try{return execFileSync('git',a,{cwd:R,maxBuffer:1e8,stdio:['ignore','pipe','ignore']}).toString()}catch{return''}},G=require('../giftcode.js');
 const files=git('ls-files','-co','--exclude-standard','-z').split('\0').filter(f=>f&&fs.existsSync(path.join(R,f)));
