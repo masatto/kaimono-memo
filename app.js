@@ -28,7 +28,11 @@ const addText=(text,again)=>{const back=keep(),P=text.split(/[\n\r、,,]+/).map(
  if(n>1)toast(t('added',n),back);else if(!n)toast(t('dup'));
  // まとめて追加したときも、反応は1回だけ
  if(n>1)react('add');else if(n){const x=sh().items.find(i=>i.id===last).name;react({bread:'addBread',snack:'addSnack',fruit:'addFruit',veg:'addVeg'}[kind(x)]||'add',x)}
- const e=[...document.querySelectorAll('#list li')].find(e=>e.dataset.id===last);if(e){e.classList.add('flash');e.scrollIntoView({block:'center'})}return true};
+ const e=[...document.querySelectorAll('#list li')].find(e=>e.dataset.id===last);if(e){e.classList.add('flash');show(e)}return true};
+// 追加した商品が見えるところまで動かす。すでに見えていれば動かさない。ボリの帯が途中で切れるなら、帯が隠れるところまで送る
+const show=e=>{const v=visualViewport,at=()=>e.getBoundingClientRect(),top=$('add').closest('header').getBoundingClientRect().bottom,end=Math.min(v?v.offsetTop+v.height:innerHeight,$('toast').hidden?Infinity:$('toast').getBoundingClientRect().top)-8,seen=()=>at().top>=top&&at().bottom<=end;
+ if(seen())return;const r=at(),min=scrollY+r.bottom-end,max=scrollY+r.top-top,past=scrollY+$('scene').getBoundingClientRect().bottom-top;let y=r.top<top?max-60:min+60;
+ if(y<past)y=min<=0?0:max>=past?past:y;scrollTo(0,Math.min(y,max));if(!seen())e.scrollIntoView({block:'center'})}; // キーボードなどで足りないときは、これまでどおり中央へ
 
 const row=i=>{const b=el('button',{className:'tick'},el('div',{className:'box'},icon('M5 12.5l4.5 4.5L19 7.5')),el('span',{textContent:i.name}));
  if(i.qty)b.append(el('b',{textContent:i.qty}));b.setAttribute('role','checkbox');b.setAttribute('aria-checked',i.done);

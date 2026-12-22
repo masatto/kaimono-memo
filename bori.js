@@ -53,6 +53,7 @@ const drawWear=()=>{if(!CAT)return;const r=rw(),n=r.stamps,o=outfit(sel),mine=!o
  $('wearN').textContent=t('have',list.filter(i=>Object.hasOwn(r.owned,i.id)).length,list.length);
  const on=n?(n-1)%10+1:0;$('card').innerHTML=[...Array(10)].map((_,i)=>`<i class="${i<on?'on':''}">${PAW}</i>`).join('');$('card').setAttribute('aria-label',t('count',n));$('stampN').textContent=t('count',n);
  const nx=list.filter(i=>!Object.hasOwn(r.owned,i.id)).sort((a,b)=>Catalog.stampsFor(a)-Catalog.stampsFor(b))[0];$('next').textContent=nx?t('next',Math.max(1,Catalog.stampsFor(nx)-n),outName(nx)):t('full')};
+$('wearX').onclick=()=>$('wear').close();
 let wore=''; // 着せ替え画面を開いたときに着ていた衣装
 const openWear=()=>{if(!CAT)return;if(!$('wear').open)wore=rw().wear;fresh=rw().unseen.filter(outfit);
  // いくつか届いたときは、「そろえた」ごほうび(黄金ボリ)を最初に見せる

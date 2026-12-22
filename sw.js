@@ -1,6 +1,6 @@
 // アプリ本体は版ごとにまとめて保存し、保存済みからすぐ起動する。新しい版は裏で揃え、「更新」を押すまで待つ。
 // 衣装の定義と画像は別に扱うので、衣装だけの追加でアプリの更新は起きない。
-const VERSION='63f96ba597',APP='kaimono-app-'+VERSION,IMG='kaimono-img';
+const VERSION='68ee544fa8',APP='kaimono-app-'+VERSION,IMG='kaimono-img';
 const CORE=['./','index.html','data.js','store.js','lines.js','voice.js','catalog.js','giftcode.js','app.js','bori.js','gift.js','album.js','wardrobe.json','manifest.webmanifest','icon-bori-180.png','icon-bori-512.png','opening/box-base.webp','opening/box-lid.webp','opening/confetti.webp','opening/bori-letter.webp'];
 const url=f=>new URL(f,self.registration.scope).href;
 self.addEventListener('install',e=>e.waitUntil((async()=>{
