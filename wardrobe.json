@@ -1,6 +1,6 @@
 {
  "schema": 2,
- "dataVersion": 1,
+ "dataVersion": 2,
  "base": {
   "idle": "bori/idle.82dfd1d5.webp",
   "nap": "bori/nap.20aee93f.webp",
@@ -187,6 +187,26 @@
     "ko": "임금님"
    },
    "order": 120
+  },
+  {
+   "id": "santa",
+   "name": "サンタボリ",
+   "names": {
+    "ko": "산타 보리"
+   },
+   "secret": true,
+   "unlock": {
+    "type": "date",
+    "from": "2026-12-24",
+    "to": "2026-12-31"
+   },
+   "layers": {
+    "idle": "bori/idle-santa.4c1b61a4.webp",
+    "nap": "bori/nap-santa.1af14fb1.webp",
+    "jump": "bori/jump-santa.68b428fc.webp",
+    "cheer": "bori/cheer-santa.118736b0.webp"
+   },
+   "order": 130
   }
  ]
 }
