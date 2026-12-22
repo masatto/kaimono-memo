@@ -1,6 +1,6 @@
 {
  "schema": 2,
- "dataVersion": 4,
+ "dataVersion": 5,
  "base": {
   "idle": "bori/idle.82dfd1d5.webp",
   "nap": "bori/nap.20aee93f.webp",
@@ -230,14 +230,245 @@
    },
    "layers": {
     "idle": "bori/idle-toast.b0bf68ba.webp",
-    "nap": "bori/nap-toast.a14ac303.webp",
-    "jump": "bori/jump-toast.e5b77e9c.webp",
+    "nap": "bori/nap-toast.5f6d19af.webp",
+    "jump": "bori/jump-toast.319c899b.webp",
     "cheer": "bori/cheer-toast.c5913321.webp"
    },
    "order": 140
+  },
+  {
+   "id": "cuddle",
+   "name": "甘えん坊ボリ",
+   "names": {
+    "ko": "응석꾸러기 보리"
+   },
+   "secret": true,
+   "unlock": {
+    "type": "count",
+    "of": "pats",
+    "count": 100
+   },
+   "message": {
+    "ja": "100回もなでてくれたの？ あと1回だけ、ね？",
+    "ko": "벌써 100번이나 쓰다듬어 줬어? 딱 한 번만 더, 응?"
+   },
+   "layers": {
+    "idle": "bori/idle-cuddle.c10c5b0d.webp",
+    "nap": "bori/nap-cuddle.f8eedd60.webp",
+    "jump": "bori/jump-cuddle.025af48b.webp",
+    "cheer": "bori/cheer-cuddle.cf518821.webp"
+   },
+   "order": 150
+  },
+  {
+   "id": "plush",
+   "name": "ぬいぐるみボリ",
+   "names": {
+    "ko": "곰인형 보리"
+   },
+   "secret": true,
+   "unlock": {
+    "type": "count",
+    "of": "pats",
+    "count": 500
+   },
+   "message": {
+    "ja": "500回のなでなでで、こんなにもふもふになったよ！",
+    "ko": "500번이나 쓰다듬어 줘서 이렇게 복슬복슬해졌어!"
+   },
+   "layers": {
+    "idle": "bori/idle-plush.17fa5112.webp",
+    "nap": "bori/nap-plush.a590fb2e.webp",
+    "jump": "bori/jump-plush.e0871594.webp",
+    "cheer": "bori/cheer-plush.15e0c94b.webp"
+   },
+   "order": 160
+  },
+  {
+   "id": "clerk",
+   "name": "スーパー店員ボリ",
+   "names": {
+    "ko": "마트 직원 보리"
+   },
+   "secret": true,
+   "unlock": {
+    "type": "count",
+    "of": "trips",
+    "count": 10
+   },
+   "message": {
+    "ja": "いらっしゃいませ！ きょうからボリもお店の一員だよ。",
+    "ko": "어서 오세요! 오늘부터 보리도 여기서 일해요."
+   },
+   "layers": {
+    "idle": "bori/idle-clerk.6f2c5bd9.webp",
+    "nap": "bori/nap-clerk.22e68392.webp",
+    "jump": "bori/jump-clerk.499ae913.webp",
+    "cheer": "bori/cheer-clerk.44868cea.webp"
+   },
+   "order": 170
+  },
+  {
+   "id": "master",
+   "name": "お買い物マスターボリ",
+   "names": {
+    "ko": "장보기 달인 보리"
+   },
+   "secret": true,
+   "unlock": {
+    "type": "count",
+    "of": "trips",
+    "count": 50
+   },
+   "message": {
+    "ja": "いっしょにお買い物、もう50回！ このメダルはふたりのだよ。",
+    "ko": "벌써 같이 장을 50번이나 봤어! 이 메달은 우리 둘 거야."
+   },
+   "layers": {
+    "idle": "bori/idle-master.f8d70571.webp",
+    "nap": "bori/nap-master.b59653f8.webp",
+    "jump": "bori/jump-master.81a10b74.webp",
+    "cheer": "bori/cheer-master.fb9c1b5f.webp"
+   },
+   "order": 180
+  },
+  {
+   "id": "apple",
+   "name": "りんごボリ",
+   "names": {
+    "ko": "사과 보리"
+   },
+   "secret": true,
+   "unlock": {
+    "type": "count",
+    "of": "fruit",
+    "count": 20
+   },
+   "message": {
+    "ja": "ほっぺまでりんご色になっちゃった！",
+    "ko": "볼까지 사과처럼 빨개졌어!"
+   },
+   "layers": {
+    "idle": "bori/idle-apple.92acf63c.webp",
+    "nap": "bori/nap-apple.e765757b.webp",
+    "jump": "bori/jump-apple.f11268a6.webp",
+    "cheer": "bori/cheer-apple.b378c80b.webp"
+   },
+   "order": 190
+  },
+  {
+   "id": "carrot",
+   "name": "にんじんボリ",
+   "names": {
+    "ko": "당근 보리"
+   },
+   "secret": true,
+   "unlock": {
+    "type": "count",
+    "of": "veg",
+    "count": 30
+   },
+   "message": {
+    "ja": "頭から葉っぱが出てる？ 引っぱらないでね！",
+    "ko": "머리에 잎이 났다고? 잡아당기면 안 돼!"
+   },
+   "layers": {
+    "idle": "bori/idle-carrot.0d75e7c9.webp",
+    "nap": "bori/nap-carrot.0b95fc78.webp",
+    "jump": "bori/jump-carrot.58b40e83.webp",
+    "cheer": "bori/cheer-carrot.a4f07773.webp"
+   },
+   "order": 200
+  },
+  {
+   "id": "explorer",
+   "name": "探検家ボリ",
+   "names": {
+    "ko": "탐험가 보리"
+   },
+   "secret": true,
+   "unlock": {
+    "type": "count",
+    "of": "items",
+    "count": 100
+   },
+   "message": {
+    "ja": "100品も見つけたよ！ 次はどの売り場を探検しよう？",
+    "ko": "벌써 100개나 찾았어! 다음엔 어느 코너로 가 볼까?"
+   },
+   "layers": {
+    "idle": "bori/idle-explorer.b759e9bf.webp",
+    "nap": "bori/nap-explorer.1c299e7b.webp",
+    "jump": "bori/jump-explorer.77220cee.webp",
+    "cheer": "bori/cheer-explorer.8ee4a1d3.webp"
+   },
+   "order": 210
+  },
+  {
+   "id": "sleepy",
+   "name": "おねむボリ",
+   "names": {
+    "ko": "꾸벅꾸벅 보리"
+   },
+   "secret": true,
+   "unlock": {
+    "type": "count",
+    "of": "night",
+    "count": 1
+   },
+   "message": {
+    "ja": "まだ起きてたの？ 毛布、半分こしよ。",
+    "ko": "아직 안 잤어? 우리 이불 같이 덮자."
+   },
+   "layers": {
+    "idle": "bori/idle-sleepy.9389d633.webp",
+    "nap": "bori/nap-sleepy.a645a4ac.webp",
+    "jump": "bori/jump-sleepy.5c4e4890.webp",
+    "cheer": "bori/cheer-sleepy.03c6733c.webp"
+   },
+   "order": 220
+  },
+  {
+   "id": "gold",
+   "name": "黄金ボリ",
+   "names": {
+    "ko": "황금 보리"
+   },
+   "secret": true,
+   "unlock": {
+    "type": "owned",
+    "ids": [
+     "flower",
+     "bandana",
+     "chef",
+     "straw",
+     "glasses",
+     "beret",
+     "scarf",
+     "berry",
+     "bunny",
+     "wizard",
+     "hanbok",
+     "king"
+    ]
+   },
+   "message": {
+    "ja": "お洋服が12着そろったよ。きょうはとびきりキラキラだね！",
+    "ko": "옷을 12벌 다 모았어. 오늘은 유난히 반짝이지?"
+   },
+   "layers": {
+    "idle": "bori/idle-gold.2dd7dfab.webp",
+    "nap": "bori/nap-gold.4cc7f8f0.webp",
+    "jump": "bori/jump-gold.6e747bf2.webp",
+    "cheer": "bori/cheer-gold.a0093722.webp"
+   },
+   "order": 230
   }
  ],
  "faces": {
-  "please": "bori/face-please.6a317f22.webp"
+  "please": "bori/face-please.6a317f22.webp",
+  "shy": "bori/face-shy.39e798fd.webp",
+  "yum": "bori/face-yum.89e8ce54.webp",
+  "love": "bori/face-love.c08e305b.webp"
  }
 }

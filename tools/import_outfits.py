@@ -41,6 +41,8 @@ for n, f in man.get('faces', {}).items():
     if not b or b[0] < FACE[0] - 8 or b[1] < FACE[1] - 8 or b[2] > FACE[2] + 8 or b[3] > FACE[3] + 8:
         raise SystemExit(f'表情 {n}: 顔の範囲 {FACE} からはみ出しています {b}')
 for i in man['items']:
+    if i.get('unlock', {}).get('of') == 'stamps':  # スタンプ = 買い物完了の回数。アプリでの名前は trips
+        i['unlock']['of'] = 'trips'
     a = Image.open(os.path.join(src, i['layers']['idle'])).convert('RGBA').getchannel('A').crop(FACE).point(lambda v: 255 * (v > 60))
     r = a.histogram()[255] / (a.width * a.height)
     if r > .01:

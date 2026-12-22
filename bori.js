@@ -34,15 +34,19 @@ const patted=()=>{const n=performance.now();pats=[...pats.filter(x=>n-x<3000),n]
 // なでて衣装が届いても画面は開かない(連打中の押し間違いを防ぐ)。お知らせだけ出す
 const pat=()=>{const r=Store.update(d=>{d.rewards.counts.pats=(d.rewards.counts.pats||0)+1;return grant(d)||null});if(r.value)tip();patted()};
 
+// 衣装名を「にんじんボ/リ」のように切らないための、折り返してよい場所(ことばの切れ目)
+const wbr=s=>s.replace(/(.)ボリ$/,'$1\nボリ').replace(/([ぁ-ん一-龠])([ァ-ヶ]{2})/g,'$1\n$2').replace(/([ァ-ヶー])([一-龠])/g,'$1\n$2').split('\n').flatMap((x,i)=>i?[el('wbr'),x]:[x]);
+// 達成メッセージは文ごとに行を分ける。書いた人が改行を入れてあるものは、そのまま出す
+const sentences=s=>s.includes('\n')?s:s.replace(/([!?！？。.])[ \u3000]+/g,'$1\n');
 const LOCK='M7 11V8a5 5 0 0 1 10 0v3M5 11h14v9H5z',PAW='<svg viewBox="0 0 40 40"><ellipse cx="20" cy="27" rx="10" ry="8"/><ellipse cx="7" cy="18" rx="4" ry="5"/><ellipse cx="15" cy="10" rx="4" ry="5.5"/><ellipse cx="25" cy="10" rx="4" ry="5.5"/><ellipse cx="33" cy="18" rx="4" ry="5"/></svg>';
 const drawWear=()=>{if(!CAT)return;const r=rw(),n=r.stamps,o=outfit(sel),mine=!o||Object.hasOwn(r.owned,sel),list=[...Catalog.visible(CAT,r.owned),...giftOutfits()],yay=fresh.length&&fresh.includes(sel);
  $('wearT').textContent=yay?(fresh.length>1?t('gotN',fresh.length):t('got',outName(o))):t('mWear');
  $('wearP').innerHTML=pup(yay?'cheer':'idle',o,150);$('wearP').className=yay?'yay':'';
  // プレゼントの手紙は長いことがあるので、ここには出さずボタンから開く
- const letter=!!o&&sel.startsWith('gift-'),msg=letter?'':o?.message?.[ko()?'ko':'ja'];$('wearL').hidden=!letter;$('wearS').replaceChildren(...(o?mine?lines(outName(o)+(msg?'\n'+msg:'')+(o.layers?'':'\n'+t('gNote'))):[el('span',{className:'tag',textContent:t('trying')}),t('need',Catalog.stampsFor(o))]:[t('plain')]));
+ const letter=!!o&&sel.startsWith('gift-'),msg=letter?'':o?.message?.[ko()?'ko':'ja'];$('wearL').hidden=!letter;$('wearS').replaceChildren(...(o?mine?lines(outName(o)+(msg?'\n'+sentences(msg):'')+(o.layers?'':'\n'+t('gNote'))):[el('span',{className:'tag',textContent:t('trying')}),t('need',Catalog.stampsFor(o))]:[t('plain')]));
  $('wearGo').hidden=!o||!mine||r.wear===sel;
  $('wardrobe').replaceChildren(...[null,...list].map(i=>{const id=i?i.id:'',own=!i||Object.hasOwn(r.owned,id),b=el('button',{className:own?'':'lock'+(sel===id?' try':'')});b.dataset.o=id;
-  b.innerHTML=pup('idle',i,92);b.append(i?outName(i):t('plain'));b.setAttribute('aria-pressed',own&&(outfit(r.wear)?r.wear:'')===id);
+  b.innerHTML=pup('idle',i,92);b.append(el('span',{className:'nm'},...wbr(i?outName(i):t('plain'))));b.setAttribute('aria-pressed',own&&(outfit(r.wear)?r.wear:'')===id);
   if(!own){const c=Catalog.stampsFor(i);b.append(el('small',{},icon(LOCK,14),String(c)));b.setAttribute('aria-label',t('locked',outName(i),c))}
   if(fresh.includes(id))b.append(el('span',{className:'new',textContent:t('isNew')}));
   b.onclick=()=>{if(own&&!act(d=>{d.rewards.wear=id},{again:()=>b.onclick()}))return;sel=id;drawWear();$('wardrobe').querySelector(`[data-o="${id}"]`).focus({preventScroll:true})};return b}));

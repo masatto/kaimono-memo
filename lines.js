@@ -43,7 +43,7 @@ const LINES=[
 {"id":"patmany-05","on":"patMany","ja":"お腹もどうぞ","ko":"배도 해 줘!"},
 {"id":"patmany-06","on":"patMany","ja":"とろけちゃう…","ko":"녹아 버릴 것 같아","face":"shy"},
 {"id":"patmany-07","on":"patMany","ja":"お買い物は？笑","ko":"장은 안 봐? ㅎㅎ","face":"tilt"},
-{"id":"patmany-08","on":"patMany","ja":"眠くなってきた","ko":"졸려 온다…","face":"sleep"},
+{"id":"patmany-08","on":"patMany","ja":"眠くなってきた","ko":"잠 온다…","face":"sleep"},
 {"id":"patmany-09","on":"patMany","ja":"世界一幸せ！","ko":"세상에서 제일 행복해!","face":"love","rare":true},
 {"id":"add-01","on":"add","ja":"メモしたよ！","ko":"적어 놨어!"},
 {"id":"add-02","on":"add","ja":"忘れないよ","ko":"안 잊을게!"},
